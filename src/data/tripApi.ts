@@ -1,0 +1,190 @@
+// 和試算表腳本（apps-script/Code.gs）溝通的唯一出入口。
+
+export interface Trip {
+  id: string;
+  version: string;
+  name: string;
+  startDate: string; // YYYY-MM-DD，未填為空字串
+  endDate: string;
+  destination: string;
+  members: string[];
+  currency: string;
+  homeCurrency: string;
+  timezone: string;
+  cover: string;
+  archived: boolean;
+  spent: number; // 已換算成 homeCurrency
+  inviteCode?: string; // 只有主人看得到
+}
+
+/** 可以在 App 裡編輯的旅行欄位；其他欄位由腳本補上預設值。 */
+export type TripInput = Pick<Trip, 'name' | 'startDate' | 'endDate' | 'destination' | 'currency' | 'cover'> & {
+  members: string; // 用逗號分隔
+};
+
+export interface Ticket {
+  id: string;
+  version: string;
+  date: string;
+  type: string; // 高鐵、台鐵、客運、飛機、船、其他
+  kind: string; // 去程、回程、轉乘
+  company: string;
+  number: string; // 車次或航班號碼
+  from: string;
+  to: string;
+  departure: string;
+  arrival: string;
+  duration: string;
+}
+
+export interface DayTheme {
+  id: string;
+  version: string;
+  date: string;
+  theme: string;
+}
+
+export const SPOT_CATEGORIES = ['景點', '餐廳', '購物', '住宿', '交通', '航班', '其他'];
+export const BACKUP_STATUS = '備案';
+
+export interface Spot {
+  id: string;
+  version: string;
+  date: string;
+  start: string; // HH:mm
+  end: string;
+  name: string;
+  category: string;
+  status: string;
+  address: string;
+  mapUrl: string;
+  transport: string;
+  travelMinutes: number | null;
+  description: string;
+  image: string;
+  lat: number | null; // 座標由腳本查詢，查不到時為 null
+  lng: number | null;
+}
+
+/** 可以由 App 寫入的欄位；數字欄位用空字串代表清空。 */
+export type SpotInput = Omit<Spot, 'id' | 'version' | 'lat' | 'lng' | 'travelMinutes'> & {
+  travelMinutes: number | '';
+};
+
+export const EXPENSE_CATEGORIES = ['餐飲', '交通', '購物', '門票', '住宿', '其他'];
+export const PAYMENT_METHODS = ['現金', '信用卡', '交通卡', '行動支付'];
+
+export interface Expense {
+  id: string;
+  version: string;
+  date: string;
+  item: string;
+  amount: number | null;
+  currency: string;
+  rate: number | null;
+  category: string;
+  paidBy: string;
+  splitWith: string;
+  payment: string;
+  note: string;
+}
+
+export type ExpenseInput = Omit<Expense, 'id' | 'version'>;
+
+export const TODO = '待辦';
+export const PACKING = '行李';
+
+export interface ChecklistEntry {
+  id: string;
+  version: string;
+  kind: string;
+  title: string;
+  category: string;
+  owner: string;
+  dueDate: string;
+  important: boolean;
+  done: boolean;
+}
+
+export type ChecklistInput = Omit<ChecklistEntry, 'id' | 'version' | 'done'>;
+
+export interface TripLink {
+  id: string;
+  version: string;
+  title: string;
+  url: string;
+  kind: string;
+}
+
+export interface TripData {
+  trip: Trip;
+  tickets: Ticket[];
+  days: DayTheme[];
+  spots: Spot[];
+  expenses: Expense[];
+  checklist: ChecklistEntry[];
+  links: TripLink[];
+}
+
+/** 一次套用多筆修改。update 只帶有改變的欄位。 */
+export interface TableChanges {
+  add: Record<string, unknown>[];
+  update: { id: string; version: string; item: Record<string, unknown> }[];
+  remove: { id: string; version: string }[];
+}
+
+export type TripImportTable = 'days' | 'spots' | 'tickets';
+
+export interface TripImport {
+  trip?: Record<string, string>;
+  version?: string; // 修改現有旅行的資料時需要
+  changes: Partial<Record<TripImportTable, TableChanges>>;
+}
+
+export interface Connection {
+  url: string;
+  passcode: string;
+}
+
+export interface TripList {
+  role: 'owner' | 'guest';
+  trips: Trip[];
+}
+
+const SCRIPT_URL = /^https:\/\/script\.google\.com\/(a\/)?macros\/([^/]+\/)?s\/[\w-]+\/exec$/;
+
+export const isScriptUrl = (url: string) => SCRIPT_URL.test(url);
+
+export class TripApiError extends Error {
+  constructor(public code: string, message: string) {
+    super(message);
+  }
+}
+
+export const outdatedError = () =>
+  new TripApiError('OUTDATED', '試算表裡的腳本是舊版，請更新腳本並部署新版本後再試');
+
+/** 確認資料是目前版本的格式，避免舊腳本或舊暫存讓畫面出錯。 */
+export const isCurrentFormat = (data: TripData) => Array.isArray(data.tickets);
+
+export async function callScript<T>(
+  { url, passcode }: Connection,
+  action: string,
+  params: Record<string, unknown> = {}
+): Promise<T> {
+  let body: { ok: true; data: T } | { ok: false; code: string; message: string };
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      // text/plain 可避免瀏覽器先送 OPTIONS 請求（Apps Script 不支援）
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ ...params, action, passcode }),
+    });
+    body = await res.json();
+  } catch {
+    throw new TripApiError('OFFLINE', '連不上試算表，請檢查網路或腳本網址');
+  }
+  if (body.ok === false && body.message === '不支援的操作') throw outdatedError();
+  if (body.ok === false) throw new TripApiError(body.code, body.message);
+  return body.data;
+}

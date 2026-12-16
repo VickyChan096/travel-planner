@@ -1,0 +1,22 @@
+{
+  "name": "旅行規劃",
+  "short_name": "旅行規劃",
+  "description": "和旅伴一起規劃行程、記帳與準備清單，資料存在你自己的 Google 試算表。",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d4339",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": [
+    "travel",
+    "utilities"
+  ]
+}
