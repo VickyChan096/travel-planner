@@ -1,0 +1,151 @@
+/* 顏色、字體、字級都來自 src/tokens.css */
+.stage {
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 var(--size-body)/1.6 var(--type-body);
+}
+.stage[data-theme='night'] { color-scheme: dark; }
+
+body { margin: 0; }
+.stage * { box-sizing: border-box; }
+.stage p { margin: 0; }
+.stage h1 { margin: 0; font: 900 var(--size-title)/1.15 var(--type-display); text-wrap: balance; }
+.stage button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+.stage button:disabled { cursor: default; }
+.stage :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.lead, .note, .hint, .source { color: var(--muted); }
+.note, .hint, .source { font-size: var(--size-small); }
+
+/* 星空只在夜間出現 */
+.stars { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; }
+.stars::before, .stars::after { content: ''; position: absolute; inset: 0; }
+.stars::before {
+  background-image:
+    radial-gradient(1px 1px at 23px 41px, #fff, transparent), radial-gradient(1px 1px at 97px 130px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 171px 67px, #fff, transparent), radial-gradient(1px 1px at 140px 199px, #fff, transparent);
+  background-size: 211px 223px;
+  opacity: 0.5;
+}
+.stars::after {
+  background-image:
+    radial-gradient(1.5px 1.5px at 61px 211px, #fff, transparent), radial-gradient(2px 2px at 259px 83px, #fff, transparent),
+    radial-gradient(1px 1px at 307px 301px, #fff, transparent);
+  background-size: 347px 367px;
+  opacity: 0.7;
+}
+[data-theme='night'] .stars { opacity: 1; }
+
+/* maplibre 會把容器設成 relative，這裡要蓋過去 */
+.stage .globe { position: absolute; inset: 0; }
+.still-globe {
+  position: absolute; left: 50%; top: 22%; width: 260px; height: 260px; border-radius: 50%;
+  transform: translate(-50%, -50%); background: var(--subtle); border: var(--rule-thin) solid var(--line-strong);
+}
+
+.pin { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 2px solid var(--page); transition: opacity 0.2s; }
+.pin span {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; padding: 0 8px;
+  background: var(--invert); color: var(--on-invert); font: 700 var(--size-small)/1.7 var(--type-body);
+}
+/* 抵達後地圖上已有地名，不重複顯示 */
+[data-step='arrived'] .pin span { display: none; }
+
+.themes {
+  position: absolute; z-index: 5; top: max(12px, env(safe-area-inset-top)); right: 12px; display: flex; padding: 3px;
+  background: var(--page); border: var(--rule-thin) solid var(--line-strong); border-radius: var(--corner-button);
+}
+.themes button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+.themes button:hover { background: var(--subtle); }
+.stage .themes button[aria-pressed='true'] { background: var(--invert); color: var(--on-invert); }
+
+/* 手機：像雜誌的下半頁，用一條粗線和地球分開 */
+.panel {
+  position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; max-height: 64dvh; overflow-y: auto;
+  padding: 20px 20px max(20px, env(safe-area-inset-bottom)); background: var(--page);
+  border-top: var(--rule-thick) solid var(--line-strong); transition: opacity 0.35s, translate 0.35s;
+}
+.panel[inert] { opacity: 0; translate: 0 24px; }
+.panel form { display: grid; gap: 16px; }
+.panel form h1 + .lead { margin-top: -8px; }
+.panel label { display: block; font-size: var(--size-small); color: var(--muted); }
+.panel input {
+  display: block; width: 100%; padding: 6px 0; border: 0; border-bottom: var(--rule-thin) solid var(--line-strong);
+  border-radius: var(--corner-box); background: none; color: var(--ink); font: 500 var(--size-body)/1.6 var(--type-body);
+}
+.panel input::placeholder { color: var(--muted); font-weight: 400; opacity: 1; }
+.panel input:focus-visible, .panel input[aria-invalid='true'] { outline: 0; border-bottom-width: 3px; padding-bottom: 4px; }
+.panel .hint { margin-top: -8px; }
+.hint.error { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 700; }
+.hint i {
+  flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--invert); color: var(--on-invert);
+  font: 700 13px/18px var(--type-body); text-align: center;
+}
+.row { display: flex; gap: 10px; }
+.row .primary { flex: 1; }
+
+.primary, .secondary {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px;
+  border-radius: var(--corner-button);
+}
+.stage .primary, .stage .secondary { font-weight: 700; }
+.stage .secondary { border: var(--rule-thin) solid var(--line-strong); }
+.stage .secondary:hover { background: var(--subtle); }
+.stage .primary { background: var(--invert); color: var(--on-invert); }
+.stage .primary:hover { background: var(--invert-hover); }
+.stage .primary:disabled { background: var(--disabled); color: var(--on-disabled); }
+.quiet { justify-self: start; min-height: 44px; padding: 0; text-decoration: underline; text-underline-offset: 4px; }
+
+.trips { list-style: none; margin: 8px 0 14px; padding: 0; }
+.trips li + li { border-top: var(--rule-thin) solid var(--line); }
+.trips button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 9px 0; text-align: left; }
+.trips strong, .trips small { display: block; }
+.trips strong { font: 900 var(--size-note)/1.4 var(--type-display); }
+.trips button:hover strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.trips small { font-size: var(--size-small); color: var(--muted); }
+
+.stage .skip {
+  position: absolute; inset: 0; z-index: 4; display: flex; align-items: flex-end; justify-content: center; width: 100%;
+  padding: 0 0 max(40px, env(safe-area-inset-bottom));
+}
+.skip span { padding: 12px 24px; background: var(--invert); color: var(--on-invert); font: 900 var(--size-note)/1.4 var(--type-display); }
+.skip small { display: block; font: 400 var(--size-small)/1.6 var(--type-body); }
+
+.arrival {
+  position: absolute; z-index: 2; inset: 58dvh 0 0; overflow-y: auto; padding: 16px max(20px, calc(50vw - 360px)) 24px;
+  background: var(--page); border-top: var(--rule-thick) solid var(--line-strong);
+  animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; }
+.back:hover { text-decoration: underline; text-underline-offset: 4px; }
+.source { display: flex; align-items: center; gap: 6px; }
+.placeholder { margin-top: 16px; padding: 20px 0; border-top: var(--rule-thin) solid var(--line); color: var(--muted); }
+
+/* 地圖出處要看得到，移到左上角避開卡片 */
+.stage .maplibregl-ctrl-bottom-right { inset: max(12px, env(safe-area-inset-top)) auto auto 12px; z-index: 3; }
+.stage .maplibregl-ctrl-attrib { margin: 0; max-width: calc(100vw - 196px); background: var(--page); color: var(--ink); border-radius: 0; }
+.stage .maplibregl-ctrl-attrib a { color: inherit; }
+[data-theme='night'] .maplibregl-ctrl-attrib-button { filter: invert(1); }
+
+.spinning { animation: turn 1s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes rise { from { transform: translateY(60%); opacity: 0; } }
+
+/* 電腦：文字直接排在頁面上，地球在右側 */
+@media (min-width: 800px) {
+  .panel {
+    left: 64px; right: auto; top: 50%; bottom: auto; width: 420px; max-height: calc(100dvh - 48px); padding: 20px 4px;
+    transform: translateY(-50%);
+  }
+  .panel form { gap: 22px; }
+  .trips { margin: 14px 0 20px; }
+  .trips button { padding: 14px 0; }
+  .trips strong { font-size: var(--size-place); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrival { animation: none; }
+  .panel, .stars { transition: none; }
+}

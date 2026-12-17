@@ -2,6 +2,7 @@ import { BACKUP_STATUS, Spot, Ticket, Trip, TripData } from './tripApi';
 
 export interface DayInfo {
   key: string; // YYYY-MM-DD；空字串代表還沒排日期
+  number: number | null; // 第幾天；行程外或沒有日期時為 null
   label: string;
   dateStr: string; // 例如「12/4 (五)」
 }
@@ -46,7 +47,8 @@ export function listDays(trip: Trip, usedDates: string[]): DayInfo[] {
     const number = planned.indexOf(date) + 1;
     return {
       key: date,
-      label: number ? `Day ${number}` : date && planned.length ? '行程外' : date ? shortDate(date) : '未排日期',
+      number: number || null,
+      label: number ? `第 ${number} 天` : date && planned.length ? '行程外' : date ? shortDate(date) : '未排日期',
       dateStr: date ? `${shortDate(date)} (${WEEKDAYS[new Date(parseDate(date)).getUTCDay()]})` : '待安排',
     };
   });

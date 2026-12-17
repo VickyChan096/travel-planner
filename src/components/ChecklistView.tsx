@@ -2,10 +2,10 @@ import React, { useState } from 'react';
 import { ChecklistEntry, ChecklistInput, PACKING, TODO, TripData } from '../data/tripApi';
 import { shortDate } from '../data/tripView';
 import { ChecklistFormModal } from './ChecklistFormModal';
-import { DeleteModal } from './Modals';
+import { DeleteModal, FIELD_CLASS } from './Modals';
 import { SyncStatus } from './SyncStatus';
 import { useToast } from './Toast';
-import { Check, CheckSquare, ChevronDown, Edit3, Luggage, Plus, Search, Trash2 } from 'lucide-react';
+import { Check, ChevronDown, Edit3, Plus, Search, Trash2 } from 'lucide-react';
 
 const SEARCH_MIN_ITEMS = 6; // 項目不多時不需要搜尋
 
@@ -33,35 +33,42 @@ const EntryRow: React.FC<EntryRowProps> = ({ entry, onToggle, onEdit, onDelete }
   const isTodo = entry.kind !== PACKING;
   const details = isTodo ? [entry.category, entry.owner, entry.dueDate && `${shortDate(entry.dueDate)} 前`].filter(Boolean) : [];
   return (
-    <div className={`pl-1 pr-2 flex items-center ${entry.done ? 'bg-slate-50/60' : ''}`}>
+    <div className="flex items-center">
       <button
         type="button"
         role="checkbox"
         aria-checked={entry.done}
         onClick={() => onToggle(entry)}
-        className="flex-1 min-w-0 flex items-start gap-3 text-left p-3 cursor-pointer"
+        className="flex-1 min-w-0 flex items-start gap-3 text-left py-3 pr-2 cursor-pointer"
       >
         <span
-          className={`mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0 ${
-            entry.done ? 'border-[#1f7766] bg-[#1f7766] text-white' : 'border-slate-300 bg-white'
+          className={`mt-1 w-5 h-5 rounded-box border border-line-strong flex items-center justify-center shrink-0 ${
+            entry.done ? 'bg-invert text-on-invert' : ''
           }`}
         >
           {entry.done && <Check className="w-3.5 h-3.5 stroke-[3]" />}
         </span>
         <span className="min-w-0">
-          <span className={`block text-base break-words ${entry.done ? 'text-slate-400 line-through' : 'text-slate-900 font-medium'}`}>
+          <span className={`block text-body break-words ${entry.done ? 'text-muted line-through' : 'font-medium'}`}>
             {isTodo && entry.important && (
-              <span className="inline-block w-2 h-2 mr-1.5 mb-0.5 rounded-full bg-red-500 ring-2 ring-red-100" title="重要" aria-label="重要" />
+              <span
+                className="inline-flex w-[18px] h-[18px] mr-1.5 rounded-full bg-invert text-on-invert text-small font-bold leading-none items-center justify-center align-[-2px]"
+                title="重要"
+                role="img"
+                aria-label="重要"
+              >
+                !
+              </span>
             )}
             {entry.title}
           </span>
-          {details.length > 0 && <span className="block text-sm text-slate-500 break-words">{details.join('・')}</span>}
+          {details.length > 0 && <span className="block text-small text-muted break-words">{details.join('・')}</span>}
         </span>
       </button>
       <button
         type="button"
         onClick={() => onEdit(entry)}
-        className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer shrink-0"
+        className="w-11 h-11 rounded-button flex items-center justify-center hover:bg-subtle cursor-pointer shrink-0"
         title="編輯"
         aria-label={`編輯${entry.title}`}
       >
@@ -70,7 +77,7 @@ const EntryRow: React.FC<EntryRowProps> = ({ entry, onToggle, onEdit, onDelete }
       <button
         type="button"
         onClick={() => onDelete(entry)}
-        className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer shrink-0"
+        className="-mr-3 w-11 h-11 rounded-button flex items-center justify-center hover:bg-subtle cursor-pointer shrink-0"
         title="刪除"
         aria-label={`刪除${entry.title}`}
       >
@@ -82,7 +89,6 @@ const EntryRow: React.FC<EntryRowProps> = ({ entry, onToggle, onEdit, onDelete }
 
 interface PanelProps {
   title: string;
-  icon: React.ReactNode;
   entries: ChecklistEntry[];
   isOpenAtStart?: boolean;
   addLabel: string;
@@ -90,32 +96,31 @@ interface PanelProps {
   children: React.ReactNode;
 }
 
-const Panel: React.FC<PanelProps> = ({ title, icon, entries, isOpenAtStart = false, addLabel, onAdd, children }) => {
+const Panel: React.FC<PanelProps> = ({ title, entries, isOpenAtStart = false, addLabel, onAdd, children }) => {
   const [isExpanded, setIsExpanded] = useState(isOpenAtStart);
   return (
-    <section className="bg-white rounded-lg border border-slate-200">
+    <section className="border-t-[3px] border-line-strong">
       <button
         type="button"
         aria-expanded={isExpanded}
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full p-5 sm:p-6 flex items-center gap-2.5 text-left cursor-pointer"
+        className="w-full min-h-[44px] py-4 flex items-baseline gap-3 text-left cursor-pointer"
       >
-        <span className="w-9 h-9 rounded-lg bg-[#1f7766]/10 text-[#1f7766] flex items-center justify-center shrink-0">{icon}</span>
-        <span className="text-base font-bold text-slate-900 truncate">{title}</span>
-        <span className="text-sm font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 shrink-0">
+        <span className="font-display text-section font-black break-words min-w-0">{title}</span>
+        <span className="text-body text-muted tabular-nums shrink-0">
           {entries.filter((entry) => entry.done).length} / {entries.length}
         </span>
-        <ChevronDown className={`ml-auto w-4 h-4 text-slate-400 shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`ml-auto w-5 h-5 self-center shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
       </button>
       {isExpanded && (
-        <div className="px-5 pb-5 sm:px-6 sm:pb-6 space-y-4">
+        <div className="pb-6 space-y-5">
           {children}
           <button
             type="button"
             onClick={onAdd}
-            className="w-full flex items-center justify-center py-3 px-4 rounded-lg bg-[#1f7766] hover:bg-[#175d50] text-white text-base font-bold transition cursor-pointer"
+            className="btn btn-primary"
           >
-            <Plus className="w-5 h-5 mr-1.5" />
+            <Plus className="w-5 h-5" />
             {addLabel}
           </button>
         </div>
@@ -124,9 +129,9 @@ const Panel: React.FC<PanelProps> = ({ title, icon, entries, isOpenAtStart = fal
   );
 };
 
-const LIST_CLASS = 'border border-slate-200 rounded-lg overflow-hidden divide-y divide-slate-100';
+const LIST_CLASS = 'border-y border-line divide-y divide-line';
 const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="py-4 text-center text-sm text-slate-400">{children}</p>
+  <p className="py-2 text-muted">{children}</p>
 );
 
 /** 未完成的排前面，期限近的優先；其他維持試算表裡的順序。 */
@@ -164,7 +169,6 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
     <div className="space-y-6">
       <Panel
         title="待辦事項"
-        icon={<CheckSquare className="w-5 h-5" />}
         entries={todos}
         isOpenAtStart
         addLabel="新增待辦事項"
@@ -172,14 +176,14 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
       >
         {todos.length >= SEARCH_MIN_ITEMS && (
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 absolute left-0 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               aria-label="搜尋待辦事項"
               placeholder="搜尋待辦事項"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-2 border border-slate-200 rounded-lg outline-none focus:border-[#1f7766]"
+              className={`${FIELD_CLASS} !pl-7`}
             />
           </div>
         )}
@@ -201,7 +205,6 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
           <Panel
             key={owner}
             title={owner ? `${owner} 的行李` : owners.length ? '未指定的行李' : '行李清單'}
-            icon={<Luggage className="w-5 h-5" />}
             entries={entries}
             addLabel="新增行李"
             onAdd={() => setEditing({ kind: PACKING, owner })}
@@ -209,7 +212,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
             {entries.length === 0 && <Empty>還沒有行李項目</Empty>}
             {categories.map((category) => (
               <div key={category}>
-                <h3 className="mb-1.5 text-sm font-bold text-slate-600">{category || '未分類'}</h3>
+                <h3 className="mb-1.5 text-small font-bold">{category || '未分類'}</h3>
                 <div className={LIST_CLASS}>
                   {entries
                     .filter((entry) => entry.category === category)
@@ -224,7 +227,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
       })}
 
       {savingCount > 0 ? (
-        <p role="status" className="h-9 flex items-center justify-center text-sm text-slate-400">
+        <p role="status" className="h-9 flex items-center justify-center text-small text-muted">
           正在存到試算表，還有 {savingCount} 項…
         </p>
       ) : (

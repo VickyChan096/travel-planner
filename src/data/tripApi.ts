@@ -155,6 +155,27 @@ const SCRIPT_URL = /^https:\/\/script\.google\.com\/(a\/)?macros\/([^/]+\/)?s\/[
 
 export const isScriptUrl = (url: string) => SCRIPT_URL.test(url);
 
+export interface Invite {
+  url: string;
+  code: string; // 舊的邀請連結沒有邀請碼，要自己輸入
+}
+
+/** 邀請資料放在 # 後面，瀏覽器不會把它送到網站伺服器。 */
+export const inviteLink = ({ url, code }: Invite) =>
+  `${location.origin}${location.pathname}#${new URLSearchParams({ trip: url, code })}`;
+
+export function readInvite(): Invite | null {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const url = params.get('trip') || '';
+  return isScriptUrl(url) ? { url, code: params.get('code') || '' } : null;
+}
+
+/** 和腳本的規則一樣：不分大小寫，也忽略符號。 */
+export const isSameCode = (a: string, b: string) => {
+  const clean = (text: string) => text.toUpperCase().replace(/[^0-9A-Z]/g, '');
+  return clean(a) === clean(b);
+};
+
 export class TripApiError extends Error {
   constructor(public code: string, message: string) {
     super(message);

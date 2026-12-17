@@ -28,10 +28,10 @@ const Chips: React.FC<{ names: string[]; selected: string[]; onToggle: (name: st
           type="button"
           aria-pressed={isSelected}
           onClick={() => onToggle(name)}
-          className={`px-3.5 py-2 rounded-lg text-sm border transition cursor-pointer ${
+          className={`min-h-[44px] px-4 rounded-button text-body border cursor-pointer ${
             isSelected
-              ? 'border-[#1f7766] bg-[#1f7766]/10 text-[#1f7766] font-bold'
-              : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+              ? 'border-invert bg-invert text-on-invert font-bold'
+              : 'border-line hover:bg-subtle'
           }`}
         >
           {name}
@@ -43,7 +43,7 @@ const Chips: React.FC<{ names: string[]; selected: string[]; onToggle: (name: st
 
 const ChipGroup: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div role="group" aria-label={label}>
-    <p className="text-sm font-semibold text-slate-700 mb-1">{label}</p>
+    <p className="text-small text-muted mb-1.5">{label}</p>
     {children}
   </div>
 );
@@ -165,13 +165,13 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
                 className={FIELD_CLASS}
               />
             </Field>
-            <p className="mt-1 text-sm text-slate-500 flex flex-wrap justify-between gap-x-3">
+            <p className="mt-1 text-small text-muted flex flex-wrap justify-between gap-x-3">
               <span>{homeValue > 0 ? `約 ${formatMoney(homeValue, homeCurrency)}` : '會自動帶入今天的匯率，也可以自己改'}</span>
               <a
                 href="https://www.exchangerate-api.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-400 hover:underline"
+                className="underline underline-offset-4"
               >
                 匯率來源 Exchange Rate API
               </a>
@@ -208,7 +208,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
             <Chips names={people} selected={[paidBy]} onToggle={(name) => setPaidBy(name === paidBy ? '' : name)} />
           </ChipGroup>
         ) : (
-          <p className="text-sm text-slate-500">在「編輯旅行」填上成員，就能記錄誰付錢並自動分帳。</p>
+          <p className="text-small text-muted">在「編輯旅行」填上成員，就能記錄誰付錢並自動分帳。</p>
         )}
         {paidBy && people.length > 1 && (
           <ChipGroup label="誰要分攤">

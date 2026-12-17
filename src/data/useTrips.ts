@@ -157,6 +157,33 @@ export function useTrips() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 停在清單時，在背景一趟一趟補讀還沒讀過的旅行，地球才標得出每個目的地
+  useEffect(() => {
+    if (!connection || store.role !== 'owner' || store.tripId) return;
+    let isCancelled = false;
+    const readMissing = async () => {
+      for (const { id, archived } of store.trips) {
+        if (archived || store.details[id]) continue;
+        const writesBefore = writeCount.current;
+        try {
+          const result = await callScript<TripData>(connection, 'getTrip', { tripId: id });
+          if (isCancelled) return;
+          // 讀取途中有人存檔，這份可能是舊的，打開旅行時會再讀
+          if (!isCurrentFormat(result) || writesBefore !== writeCount.current) continue;
+          setStore((prev) => (prev.details[id] ? prev : { ...prev, details: { ...prev.details, [id]: result } }));
+        } catch (err) {
+          if (isCancelled) return;
+          console.warn('無法在背景讀取旅行：', err); // 只是少一個標記，打開旅行時會顯示錯誤
+        }
+      }
+    };
+    readMissing();
+    return () => {
+      isCancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [connection, store.role, store.trips, store.tripId]);
+
   const openTrip = (tripId: string | null) => {
     if (!connection) return;
     setStore((prev) => ({ ...prev, tripId }));
@@ -336,6 +363,7 @@ export function useTrips() {
     isOwner: store.role === 'owner',
     trips: store.trips,
     tripId: store.tripId,
+    details: store.details, // 讀過的旅行
     data,
     savingCount,
     toggleDone,

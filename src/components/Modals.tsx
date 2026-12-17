@@ -5,7 +5,7 @@ import { TripDay } from '../data/tripView';
 import { RefreshCw, Trash2, X } from 'lucide-react';
 
 export const FIELD_CLASS =
-  'w-full px-3.5 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1f7766] outline-none bg-white text-slate-800';
+  'w-full min-h-[42px] px-0 pt-1.5 pb-2 focus:pb-1.5 text-body font-medium bg-surface text-ink placeholder:text-muted placeholder:font-normal border-b border-line-strong focus:border-b-[3px] rounded-box outline-none';
 
 interface ModalProps {
   title: string;
@@ -21,22 +21,22 @@ export const Modal: React.FC<ModalProps> = ({ title, maxWidth, isBusy, onClose, 
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-[20px] dialog-backdrop-container overflow-y-auto"
+      className="fixed inset-0 z-[9999] bg-overlay font-body text-ink flex items-center justify-center p-[20px] dialog-backdrop-container overflow-y-auto"
     >
       <div className="fixed inset-0" onClick={() => !isBusy && onClose()} aria-hidden="true" />
       <div
-        className={`bg-white rounded-lg border border-slate-200 ${maxWidth} w-full p-5 sm:p-6 relative max-h-[90vh] overflow-y-auto my-auto dialog-modal-card z-10`}
+        className={`bg-surface rounded-box border border-line ${maxWidth} w-full p-5 sm:p-6 relative max-h-[90vh] overflow-y-auto my-auto dialog-modal-card z-10`}
       >
         <button
           type="button"
           onClick={onClose}
           disabled={isBusy}
-          className="absolute top-4 right-4 w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+          className="absolute top-3 right-3 w-10 h-10 rounded-button flex items-center justify-center text-ink hover:bg-subtle transition cursor-pointer disabled:opacity-50"
           aria-label="關閉"
         >
-          <X className="w-4 h-4" />
+          <X className="w-5 h-5" />
         </button>
-        <h3 className="text-lg font-bold text-slate-900 mb-4 pr-8">{title}</h3>
+        <h3 className="font-display text-place font-black mb-5 pr-10">{title}</h3>
         {children}
       </div>
     </div>,
@@ -62,16 +62,16 @@ export function useSubmit() {
 
 const ErrorText: React.FC<{ message: string }> = ({ message }) =>
   message ? (
-    <p role="alert" className="text-sm text-red-600">
+    <p role="alert" className="alert-text">
       {message}
     </p>
   ) : null;
 
 export const Field: React.FC<{ label: string; required?: boolean; children: React.ReactNode }> = ({ label, required, children }) => (
   <label className="block">
-    <span className="block text-sm font-semibold text-slate-700 mb-1">
+    <span className="block text-small text-muted">
       {label}
-      {required && <span className="text-red-500">*</span>}
+      {required && <span className="text-ink font-bold">*</span>}
     </span>
     {children}
   </label>
@@ -85,14 +85,14 @@ export const FormActions: React.FC<{ isBusy: boolean; error: string; onClose: ()
         type="button"
         onClick={onClose}
         disabled={isBusy}
-        className="px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer disabled:opacity-50"
+        className="btn btn-secondary"
       >
         取消
       </button>
       <button
         type="submit"
         disabled={isBusy}
-        className="px-5 py-2 text-sm font-bold bg-[#1f7766] hover:bg-[#175d50] text-white rounded-lg transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5"
+        className="btn btn-primary"
       >
         {isBusy && <RefreshCw className="w-4 h-4 animate-spin" />}
         {isBusy ? '儲存中…' : '儲存'}
@@ -173,7 +173,7 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, onClose, onS
         <Field label="封面圖片網址">
           <input type="url" pattern="https://.*" placeholder="https://" {...bind('cover')} />
         </Field>
-        {isBusy && !trip && <p className="text-sm text-slate-500">正在試算表建立這趟旅行的分頁，需要等一下…</p>}
+        {isBusy && !trip && <p className="text-small text-muted">正在試算表建立這趟旅行的分頁，需要等一下…</p>}
         <FormActions isBusy={isBusy} error={error} onClose={onClose} />
       </form>
     </Modal>
@@ -289,6 +289,20 @@ export const SpotFormModal: React.FC<SpotFormModalProps> = ({ spot, days, defaul
   );
 };
 
+export const LeaveModal: React.FC<{ onClose: () => void; onLeave: () => void }> = ({ onClose, onLeave }) => (
+  <Modal title="要離開這趟旅行嗎？" maxWidth="max-w-sm" isBusy={false} onClose={onClose}>
+    <p className="text-body">這台裝置會忘記這趟旅行，試算表裡的資料不會刪除。想再回來時，重新打開邀請連結就可以了。</p>
+    <div className="mt-5 flex justify-end gap-2">
+      <button type="button" onClick={onClose} className="btn btn-secondary">
+        取消
+      </button>
+      <button type="button" onClick={onLeave} className="btn btn-primary">
+        離開
+      </button>
+    </div>
+  </Modal>
+);
+
 interface DeleteModalProps {
   title: string;
   name: string;
@@ -312,13 +326,13 @@ export const DeleteModal: React.FC<DeleteModalProps> = ({ title, name, warning, 
         }}
         className="space-y-4"
       >
-        <p className="text-sm text-slate-600 leading-relaxed break-words">
-          即將刪除「<span className="font-semibold text-slate-800">{name}</span>」。{warning}
+        <p className="text-body break-words">
+          即將刪除「<span className="font-bold">{name}</span>」。{warning}
         </p>
         {mustTypeName && (
           <label className="block">
-            <span className="block text-sm text-slate-700 mb-1 break-words">
-              請輸入「<span className="font-semibold">{name}</span>」來確認刪除
+            <span className="block text-small text-muted break-words">
+              請輸入「<span className="font-bold text-ink">{name}</span>」來確認刪除
             </span>
             <input
               type="text"
@@ -338,14 +352,14 @@ export const DeleteModal: React.FC<DeleteModalProps> = ({ title, name, warning, 
             type="button"
             disabled={isBusy}
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer disabled:opacity-50"
+            className="btn btn-secondary"
           >
             取消
           </button>
           <button
             type="submit"
             disabled={isBusy || !canDelete}
-            className="px-4 py-2 text-sm font-bold bg-red-600 hover:bg-red-700 text-white rounded-lg transition cursor-pointer flex items-center space-x-1.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-red-600"
+            className="btn btn-primary"
           >
             {isBusy ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
             <span>{isBusy ? '刪除中…' : '確認刪除'}</span>

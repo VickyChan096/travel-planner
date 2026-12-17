@@ -8,7 +8,7 @@ interface DayPillsProps {
 }
 
 export const DayPills: React.FC<DayPillsProps> = ({ days, activeKey, onSelect }) => (
-  <div className="flex flex-wrap items-center gap-2">
+  <div className="flex flex-wrap gap-x-6 gap-y-2 font-body">
     {days.map((day) => {
       const isActive = day.key === activeKey;
       return (
@@ -17,14 +17,12 @@ export const DayPills: React.FC<DayPillsProps> = ({ days, activeKey, onSelect })
           type="button"
           aria-pressed={isActive}
           onClick={() => onSelect(day.key)}
-          className={`flex-1 min-w-[90px] sm:min-w-[100px] py-2 px-2.5 rounded-lg text-sm font-bold transition cursor-pointer flex flex-col items-center justify-center border ${
-            isActive ? 'bg-[#1f7766] border-[#1f7766] text-white' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+          className={`min-h-[44px] pb-1 text-left whitespace-nowrap border-b-[3px] cursor-pointer ${
+            isActive ? 'border-trip text-ink' : 'border-transparent text-muted hover:text-ink'
           }`}
         >
-          <span className="whitespace-nowrap">{day.label}</span>
-          <span className={`font-normal whitespace-nowrap mt-0.5 ${isActive ? 'text-emerald-100' : 'text-slate-500'}`}>
-            {day.dateStr}
-          </span>
+          <span className={`block text-body leading-snug ${isActive ? 'font-bold' : 'font-medium'}`}>{day.label}</span>
+          <span className="block text-small leading-snug">{day.dateStr}</span>
         </button>
       );
     })}

@@ -1,18 +1,13 @@
 @import "tailwindcss";
-
-:root {
-  --brand: #1f7766;
-  --brand-hover: #175d50;
-  --brand-light: #f0f7f5;
-  --brand-border: #1f776633;
-}
+@import "./tokens.css";
 
 /* User requirement: Minimum font size 14px */
 html, body {
+  font-family: var(--type-body);
   font-size: 14px;
   line-height: 1.5;
-  color: #1e293b;
-  background-color: #f8fafc;
+  color: var(--ink);
+  background-color: var(--page);
 }
 
 /* Prevent iOS Safari from auto-zooming into inputs when focused (iOS zooms in if font-size < 16px) */
@@ -45,30 +40,74 @@ select {
   line-height: 1.4 !important;
 }
 
-/* Brand styling utilities for #1f7766 */
-.bg-brand {
-  background-color: #1f7766;
+/* 按鈕：主要（反白）、次要（外框）、文字 */
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 22px;
+  border: 1px solid transparent;
+  border-radius: var(--corner-button);
+  font-size: var(--size-body);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s;
+  &:disabled {
+    background-color: var(--disabled);
+    border-color: transparent;
+    color: var(--on-disabled);
+    cursor: default;
+  }
 }
 
-.bg-brand-hover:hover {
-  background-color: #175d50;
+@utility btn-primary {
+  background-color: var(--invert);
+  color: var(--on-invert);
+  &:hover:not(:disabled) {
+    background-color: var(--invert-hover);
+  }
 }
 
-.text-brand {
-  color: #1f7766;
+@utility btn-secondary {
+  border-color: var(--line-strong);
+  color: var(--ink);
+  &:hover:not(:disabled) {
+    background-color: var(--subtle);
+  }
 }
 
-.border-brand {
-  border-color: #1f7766;
+@utility btn-text {
+  padding-inline: 14px;
+  color: var(--ink);
+  &:hover:not(:disabled) {
+    background-color: var(--subtle);
+  }
 }
 
-.bg-brand-light {
-  background-color: #f0f7f5;
-}
-
-.focus-brand:focus {
-  outline: none;
-  border-color: #1f7766;
+/* 錯誤訊息不用顏色區分，改用粗體和驚嘆號 */
+@utility alert-text {
+  position: relative;
+  padding-left: 28px;
+  color: var(--ink);
+  font-size: var(--size-small);
+  font-weight: 700;
+  line-height: 1.6;
+  &::before {
+    content: '!';
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background-color: var(--invert);
+    color: var(--on-invert);
+    line-height: 20px;
+    text-align: center;
+  }
 }
 
 /* 全系統 Scrollbar 寬度統一為 8px，圓角滑順 */
@@ -80,17 +119,17 @@ select {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--line);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--muted);
 }
 
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: var(--line) transparent;
 }
 
 /* 全系統 Dialog 彈窗左右間距規範：嚴格維持 20px 且左右對稱 */
@@ -103,6 +142,11 @@ select {
   scrollbar-gutter: stable;
 }
 
+/* 地圖的彈出卡片和出處預設是 Helvetica，改成和全站一樣 */
+.maplibregl-map {
+  font-family: var(--type-body) !important;
+}
+
 /* MapLibre popup card padding, seamless tip & close button */
 .maplibregl-popup {
   filter: drop-shadow(0 2px 8px rgba(15, 23, 42, 0.16));
@@ -110,7 +154,7 @@ select {
 
 .maplibregl-popup-content {
   padding: 10px 12px !important;
-  border-radius: 10px;
+  border-radius: var(--corner-box);
   border: none !important;
 }
 
@@ -137,7 +181,7 @@ select {
   height: 22px !important;
   font-size: 18px !important;
   line-height: 1 !important;
-  color: #64748b !important;
+  color: var(--muted) !important;
   border-radius: 6px !important;
   display: flex !important;
   align-items: center !important;
@@ -149,7 +193,7 @@ select {
 }
 
 .maplibregl-popup-close-button:hover {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
+  background-color: var(--subtle) !important;
+  color: var(--ink) !important;
 }
 

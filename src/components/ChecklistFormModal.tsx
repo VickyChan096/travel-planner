@@ -90,12 +90,12 @@ export const ChecklistFormModal: React.FC<ChecklistFormModalProps> = ({ data, st
             <Field label="期限">
               <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={FIELD_CLASS} />
             </Field>
-            <label className="flex items-center gap-2.5 py-1 text-sm font-semibold text-slate-700 cursor-pointer">
+            <label className="flex items-center gap-2.5 min-h-[44px] text-body cursor-pointer">
               <input
                 type="checkbox"
                 checked={important}
                 onChange={(e) => setImportant(e.target.checked)}
-                className="w-5 h-5 accent-[#1f7766]"
+                className="w-5 h-5 accent-invert"
               />
               標記為重要
             </label>

@@ -1,0 +1,151 @@
+/*
+ * Design tokens：黑灰白的雜誌手札
+ * 介面一律只用黑、灰、白。層次靠字體、字級、留白和線條，不靠顏色。
+ * 點綴色（藍、黃、紅）只有在使用者明確指定位置時才能用，包括錯誤與刪除。
+ * 夜間模式只換顏色的值，其他不變。
+ */
+
+/* ---------- 白天 ---------- */
+:root {
+  --page: #ffffff;
+  --surface: #ffffff;
+  --subtle: #f4f4f4; /* 滑過、次要區塊 */
+
+  --ink: #111111;
+  --muted: #5e5e5e;
+
+  --line: #d9d9d9; /* 分隔線 */
+  --line-strong: #111111; /* 章節粗線、輸入框底線 */
+
+  /* 反白：主要按鈕、選取中 */
+  --invert: #111111;
+  --invert-hover: #3a3a3a;
+  --on-invert: #ffffff;
+
+  /* 停用：按鈕不能按的時候 */
+  --disabled: #e6e6e6;
+  --on-disabled: #6b6b6b;
+
+  /* 彈出視窗後面的遮罩 */
+  --overlay: rgb(17 17 17 / 0.55);
+
+  /* 旅行色：每趟旅行可以自選，預設和文字同色。只用在第幾天的大數字、目前這天的底線 */
+  --trip: var(--ink);
+
+  /* 點綴色：指定時才用，只當底色或圖形，不當文字色 */
+  --accent-blue: #1567fb;
+  --on-accent-blue: #ffffff;
+  --accent-yellow: #f8d602;
+  --on-accent-yellow: #111111;
+  --accent-red: #d42c0c;
+  --on-accent-red: #ffffff;
+
+  /* 字體：全站都用黑體，靠粗細和字級區分。三個名稱保留，之後想讓某一類換字體時只改這裡 */
+  --type-body: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; /* 內文、按鈕、表單 */
+  --type-display: var(--type-body); /* 大標、地點名稱、大數字 */
+  --type-note: var(--type-body); /* 旅伴寫的話 */
+  --type-masthead: 'Bodoni Moda', Didot, 'Times New Roman', serif; /* 只給開場的英文刊名 */
+
+  /* 字級（手機版的大數字和大標在下方另訂），最小 14px。用 px 是因為 index.css 把 1rem 設成 14px */
+  --size-figure: 130px; /* 第幾天的大數字 */
+  --size-title: 36px; /* 頁面大標 */
+  --size-section: 30px; /* 章節標題 */
+  --size-place: 26px; /* 地點名稱 */
+  --size-note: 20px; /* 旅伴寫的話、時間 */
+  --size-body: 16px; /* 內文、按鈕、輸入框 */
+  --size-small: 14px; /* 日期、欄位名稱、提示 */
+
+  /* 圓角：只有兩種 */
+  --corner-box: 0; /* 照片、區塊、輸入框、彈出視窗 */
+  --corner-button: 999px; /* 按鈕 */
+
+  /* 線條 */
+  --rule-thin: 1px;
+  --rule-thick: 3px;
+}
+
+/* ---------- 平板與電腦的字級 ---------- */
+@media (min-width: 640px) {
+  :root {
+    --size-figure: 200px;
+    --size-title: 48px;
+  }
+}
+
+/* ---------- 夜間 ---------- */
+[data-theme='night'] {
+  --page: #111111;
+  --surface: #111111;
+  --subtle: #222222;
+
+  --ink: #f2f2f2;
+  --muted: #a8a8a8;
+
+  --line: #3d3d3d;
+  --line-strong: #f2f2f2;
+
+  --invert: #f2f2f2;
+  --invert-hover: #cfcfcf;
+  --on-invert: #111111;
+
+  --disabled: #2c2c2c;
+  --on-disabled: #9a9a9a;
+
+  --overlay: rgb(0 0 0 / 0.7);
+
+  --trip: var(--ink); /* 要重寫一次，才會跟著夜間的文字色 */
+}
+
+/* ---------- 接到 Tailwind，例如 bg-invert、text-muted、font-display、text-title、rounded-button ---------- */
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-invert: var(--invert);
+  --color-invert-hover: var(--invert-hover);
+  --color-on-invert: var(--on-invert);
+
+  --color-disabled: var(--disabled);
+  --color-on-disabled: var(--on-disabled);
+  --color-overlay: var(--overlay);
+
+  --color-trip: var(--trip);
+
+  --color-accent-blue: var(--accent-blue);
+  --color-on-accent-blue: var(--on-accent-blue);
+  --color-accent-yellow: var(--accent-yellow);
+  --color-on-accent-yellow: var(--on-accent-yellow);
+  --color-accent-red: var(--accent-red);
+  --color-on-accent-red: var(--on-accent-red);
+
+  --font-display: var(--type-display);
+  --font-body: var(--type-body);
+  --font-note: var(--type-note);
+
+  /* 例如 text-title 會同時帶入字級和行高 */
+  --text-figure: var(--size-figure);
+  --text-figure--line-height: 0.75;
+  --text-title: var(--size-title);
+  --text-title--line-height: 1.15;
+  --text-section: var(--size-section);
+  --text-section--line-height: 1.3;
+  --text-place: var(--size-place);
+  --text-place--line-height: 1.3;
+  --text-note: var(--size-note);
+  --text-note--line-height: 1.6;
+  --text-body: var(--size-body);
+  --text-body--line-height: 1.75;
+  --text-small: var(--size-small);
+  --text-small--line-height: 1.6;
+
+  /* 三種版面：手機（不加前綴）、平板 tablet: 640px 起、桌機 desktop: 1100px 起 */
+  --breakpoint-tablet: 40rem;
+  --breakpoint-desktop: 68.75rem;
+
+  --radius-box: var(--corner-box);
+  --radius-button: var(--corner-button);
+}

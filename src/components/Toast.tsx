@@ -17,9 +17,9 @@ export function useToast(): [React.ReactNode, (message: string) => void] {
     createPortal(
       <div
         role="status"
-        className="fixed top-[20px] left-1/2 -translate-x-1/2 z-[9999] px-4 py-2 rounded-full bg-blue-600 text-white text-sm font-medium flex items-center gap-2 animate-fade-in pointer-events-none whitespace-nowrap max-w-[90vw]"
+        className="fixed top-[20px] left-1/2 -translate-x-1/2 z-[9999] px-4 py-2 rounded-full bg-invert text-on-invert border border-page font-body text-small font-medium flex items-center gap-2 animate-fade-in pointer-events-none whitespace-nowrap max-w-[90vw]"
       >
-        <Check className="w-4 h-4 text-blue-200 shrink-0" />
+        <Check className="w-4 h-4 shrink-0" />
         <span className="truncate">{toast.message}</span>
       </div>,
       document.body
