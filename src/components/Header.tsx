@@ -4,15 +4,13 @@ import { localTotal } from '../data/expenses';
 import { TripData } from '../data/tripApi';
 import { formatMoney, sortTickets, tripDates } from '../data/tripView';
 import { TripCover } from './TripCover';
-import {
-  Ticket as TicketIcon,
-  Calendar,
-  Compass,
-  LayoutList,
-  LogOut,
-  Wallet,
-  CheckSquare,
-} from 'lucide-react';
+import { LayoutList, LogOut } from 'lucide-react';
+
+const TABS: { id: NavigationTab; label: string }[] = [
+  { id: 'itinerary', label: '行程' },
+  { id: 'expenses', label: '記帳' },
+  { id: 'todos', label: '事項' },
+];
 
 interface HeaderProps {
   currentTab: NavigationTab;
@@ -53,50 +51,34 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, data, i
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+    <header className="sticky top-0 z-40 bg-page border-b border-line font-body text-ink">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-[72px] sm:h-20">
-          {/* Brand & Trip Summary */}
-          <div className="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
-            <TripCover trip={trip} />
-
+        <div className="flex items-center justify-between gap-3 h-[72px] sm:h-20">
+          <div className="flex items-center gap-3 min-w-0">
+            <TripCover trip={trip} tone="bg-invert text-on-invert" />
             <div className="min-w-0">
-              <div className="flex items-center space-x-2">
-                <h1 className="text-[18px] font-bold text-slate-900 tracking-tight leading-none truncate">
-                  {trip.name}
-                </h1>
-                {ticketNumbers && (
-                  <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-medium bg-[#1f7766]/10 text-[#1f7766] border border-[#1f7766]/20">
-                    <TicketIcon className="w-3 h-3 mr-1 text-[#1f7766]" />
-                    {ticketNumbers}
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-slate-500 mt-1 flex items-center truncate">
-                <Calendar className="w-3.5 h-3.5 mr-1 text-slate-400 shrink-0" />
-                <span className="truncate">{[tripDates(trip), trip.destination].filter(Boolean).join(' ')}</span>
+              <h1 className="font-display text-note font-black leading-tight truncate">{trip.name}</h1>
+              <p className="text-small text-muted truncate">
+                {[tripDates(trip), trip.destination].filter(Boolean).join(' ')}
+                {ticketNumbers && <span className="hidden md:inline">，{ticketNumbers}</span>}
               </p>
             </div>
           </div>
 
-          {/* Quick Expense Pill */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
-
-            {/* Quick Expense Indicator */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
+              type="button"
               onClick={() => onSelectTab('expenses')}
-              className="hidden sm:flex flex-col items-end px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition text-right cursor-pointer"
+              className="hidden sm:block px-3 py-1.5 text-right text-small hover:underline underline-offset-4 cursor-pointer"
               title="消費記帳"
             >
-              <span className="text-sm text-slate-500 font-medium">
-                總累計支出
-              </span>
-              <span className="text-sm font-bold text-slate-900 font-mono">
+              <span className="block text-muted">總累計支出</span>
+              <span className="block font-bold">
                 {localSum === null ? (
                   homeSum
                 ) : (
                   <>
-                    {formatMoney(localSum, trip.currency)} <span className="text-slate-500 font-normal">({homeSum})</span>
+                    {formatMoney(localSum, trip.currency)} <span className="text-muted font-normal">({homeSum})</span>
                   </>
                 )}
               </span>
@@ -105,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, data, i
             <button
               type="button"
               onClick={onLeave}
-              className="w-10 h-10 rounded-full flex items-center justify-center text-slate-500 hover:text-[#1f7766] hover:bg-slate-100 transition cursor-pointer shrink-0"
+              className="w-11 h-11 rounded-button flex items-center justify-center hover:bg-subtle transition cursor-pointer shrink-0"
               title={isOwner ? '所有旅行' : '離開這趟旅行'}
               aria-label={isOwner ? '所有旅行' : '離開這趟旅行'}
             >
@@ -113,59 +95,23 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, data, i
             </button>
           </div>
         </div>
-      </div>
 
-      {/* Tab Navigation */}
-      <div className="w-full border-t border-slate-100">
-        <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8">
-          <nav
-            ref={navRef}
-            onWheel={handleWheel}
-            className="w-full flex justify-center items-center space-x-1 sm:space-x-1.5 overflow-x-auto py-1.5 sm:py-2 scroll-smooth px-1 sm:px-0"
-          >
-          {/* 1. 行程 (itinerary) */}
-          <button
-            id="header-tab-itinerary"
-            onClick={() => onSelectTab('itinerary')}
-            className={`flex items-center justify-center px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-base font-semibold transition whitespace-nowrap cursor-pointer shrink-0 ${
-              currentTab === 'itinerary'
-                ? 'bg-[#1f7766] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Compass className="w-4 h-4 mr-1 shrink-0" />
-            <span>行程</span>
-          </button>
-
-          {/* 2. 記帳 (expenses) */}
-          <button
-            id="header-tab-expenses"
-            onClick={() => onSelectTab('expenses')}
-            className={`flex items-center justify-center px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-base font-semibold transition whitespace-nowrap cursor-pointer shrink-0 ${
-              currentTab === 'expenses'
-                ? 'bg-[#1f7766] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <Wallet className="w-4 h-4 mr-1 shrink-0" />
-            <span>記帳</span>
-          </button>
-
-          {/* 3. 事項 (todos) */}
-          <button
-            id="header-tab-todos"
-            onClick={() => onSelectTab('todos')}
-            className={`flex items-center justify-center px-2 sm:px-3.5 py-1.5 sm:py-2 rounded-lg text-base font-semibold transition whitespace-nowrap cursor-pointer shrink-0 ${
-              currentTab === 'todos'
-                ? 'bg-[#1f7766] text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            <CheckSquare className="w-4 h-4 mr-1 shrink-0" />
-            <span>事項</span>
-          </button>
+        <nav ref={navRef} onWheel={handleWheel} className="flex gap-7 overflow-x-auto scroll-smooth">
+          {TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              id={`header-tab-${id}`}
+              type="button"
+              aria-current={currentTab === id ? 'page' : undefined}
+              onClick={() => onSelectTab(id)}
+              className={`min-h-[44px] text-body whitespace-nowrap border-b-[3px] cursor-pointer shrink-0 ${
+                currentTab === id ? 'border-ink font-bold' : 'border-transparent text-muted hover:text-ink'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </nav>
-        </div>
       </div>
     </header>
   );

@@ -10,7 +10,7 @@ import { useToast } from './Toast';
 import { TicketPanel } from './TicketPanel';
 import { DayPills } from './DayPills';
 import { DeleteModal, SpotFormModal } from './Modals';
-import { Calendar, ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react';
 
 const TripFileModal = lazy(() => import('./TripFileModal'));
 
@@ -38,6 +38,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   // 用日期記住選到哪天，資料更新後天數改變也不會跳掉
   const selectedDayIndex = Math.max(0, days.findIndex((day) => day.key === selectedKey));
   const activeDay = days[selectedDayIndex];
+  const stopCount = activeDay.spots.length + activeDay.backups.length;
+  const dayTitle = activeDay.theme || data.trip.destination || data.trip.name;
   const mapRef = useRef<GoogleMapsRouteMapHandle>(null);
   const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(null);
   const [editing, setEditing] = useState<Spot | 'new' | null>(null);
@@ -92,7 +94,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
     // 忽略點擊按鈕、連結、輸入框、地圖內部手勢
     if (
       target.closest(
-        'button, a, input, textarea, select, iframe, [role="button"], #google-map, .maplibregl-map, .maplibregl-canvas, .maplibregl-marker, .maplibregl-popup, .gm-style, [data-no-swipe]'
+        'button:not([data-allow-swipe]), a, input, textarea, select, iframe, [role="button"], #google-map, .maplibregl-map, .maplibregl-canvas, .maplibregl-marker, .maplibregl-popup, .gm-style, [data-no-swipe]'
       )
     ) {
       return true;
@@ -215,30 +217,36 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
-      className="space-y-6 touch-pan-y"
+      className="space-y-8 touch-pan-y"
     >
       {data.tickets.length > 0 && <TicketPanel tickets={data.tickets} />}
 
-      <DayPills days={days} activeKey={activeDay.key} onSelect={setSelectedKey} />
+      <div>
+        <header className="flex items-end gap-5 sm:gap-8 pb-5 mb-4 border-b-[3px] border-line-strong">
+          {activeDay.number && (
+            <span aria-hidden="true" className="font-display text-figure font-black text-trip tracking-tighter pb-1.5">
+              {activeDay.number}
+            </span>
+          )}
+          <div className="min-w-0">
+            <h2 className={`font-display font-black break-words text-balance ${dayTitle.length > 16 ? 'text-section' : 'text-title'}`}>
+              {activeDay.number && <span className="sr-only">{activeDay.label}：</span>}
+              {dayTitle}
+            </h2>
+            <p className="mt-2 text-small text-muted">
+              {activeDay.dateStr}，{stopCount} 個停靠點
+            </p>
+          </div>
+        </header>
+
+        <DayPills days={days} activeKey={activeDay.key} onSelect={setSelectedKey} />
+      </div>
 
       <GoogleMapsRouteMap ref={mapRef} day={activeDay} allSpots={data.spots} onSelectSpot={handleSelectSpot} />
 
-      {/* Detailed Spots List for Selected Day */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between flex-nowrap gap-2">
-          <div className="flex items-center space-x-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#1f7766]/10 text-[#1f7766] flex items-center justify-center shrink-0">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <div className="flex items-center space-x-2 min-w-0">
-              <h3 className="text-base font-bold text-slate-900 whitespace-nowrap">{activeDay.label} 行程細節</h3>
-              <span className="text-xs sm:text-sm text-slate-500 font-normal whitespace-nowrap">{activeDay.dateStr}</span>
-            </div>
-          </div>
-          <span className="text-xs sm:text-sm text-slate-500 font-medium whitespace-nowrap shrink-0">
-            共 {activeDay.spots.length + activeDay.backups.length} 個停靠點
-          </span>
-        </div>
+      {/* 當天的行程細節 */}
+      <section>
+        <h3 className="font-display text-section font-black pt-5 border-t-[3px] border-line-strong">行程細節</h3>
 
         {[...activeDay.spots, ...activeDay.backups].map((spot, index) => (
           <SpotCard
@@ -252,26 +260,19 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
           />
         ))}
 
-        <button
-          type="button"
-          onClick={() => setEditing('new')}
-          className="w-full flex items-center justify-center py-3.5 px-4 rounded-lg bg-[#1f7766] hover:bg-[#175d50] text-white text-base sm:text-lg font-bold shadow-xs transition cursor-pointer"
-        >
-          <Plus className="w-5 h-5 mr-1.5" />
-          <span>新增行程</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setIsFileOpen(true)}
-          className="w-full flex items-center justify-center py-3 px-4 rounded-lg border border-[#1f7766] text-[#1f7766] hover:bg-[#1f7766]/5 text-base font-bold transition cursor-pointer"
-        >
-          <FileText className="w-5 h-5 mr-1.5" />
-          用 AI 或檔案調整行程
-        </button>
+        <div className="flex flex-wrap gap-3 py-6 border-t border-line">
+          <button type="button" onClick={() => setEditing('new')} className="btn btn-primary">
+            <Plus className="w-5 h-5" />
+            新增行程
+          </button>
+          <button type="button" onClick={() => setIsFileOpen(true)} className="btn btn-secondary">
+            <FileText className="w-5 h-5" />
+            用 AI 或檔案調整行程
+          </button>
+        </div>
 
         <SyncStatus isLoading={isLoading} onReload={onReload} />
-      </div>
+      </section>
 
       {isFileOpen && (
         <Suspense fallback={null}>
