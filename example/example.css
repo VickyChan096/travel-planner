@@ -1,0 +1,6 @@
+@import '../src/index.css';
+@source './';
+
+.show-outline .demo * {
+  outline: 1px dashed var(--muted-foreground);
+}
