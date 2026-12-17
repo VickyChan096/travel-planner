@@ -6,13 +6,11 @@ import { SpotBadge } from './SpotCard';
 import { timeSlot, TripDay } from '../data/tripView';
 import {
   ExternalLink,
-  List,
   Expand,
   Plus,
   Minus,
   Navigation,
   Loader2,
-  Clock,
   Focus,
   Compass,
   X,

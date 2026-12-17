@@ -17,25 +17,13 @@ select {
   font-size: 16px !important;
 }
 
-@media (min-width: 640px) {
-  input,
-  textarea,
-  select {
-    font-size: 14px;
-  }
-}
-
 /* User requirement: Elements do NOT need shadows */
 *, *::before, *::after {
   box-shadow: none !important;
 }
 
-/* Enforce font size minimum 14px on all utility classes */
-.text-xs,
-.text-\[10px\],
-.text-\[11px\],
-.text-\[12px\],
-.text-\[13px\] {
+/* 字最小 14px，text-xs 預設會更小 */
+.text-xs {
   font-size: 14px !important;
   line-height: 1.4 !important;
 }
