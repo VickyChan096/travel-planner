@@ -12,6 +12,11 @@ export interface Trip {
   homeCurrency: string;
   timezone: string;
   cover: string;
+  // 舊版腳本沒有下面四項
+  location?: string; // 手動填的座標，例如 25.03, 121.56
+  color?: string; // 代表色，例如 #1567fb
+  lat?: number | null; // 用目的地查到的座標
+  lng?: number | null;
   archived: boolean;
   spent: number; // 已換算成 homeCurrency
   inviteCode?: string; // 只有主人看得到
@@ -20,6 +25,8 @@ export interface Trip {
 /** 可以在 App 裡編輯的旅行欄位；其他欄位由腳本補上預設值。 */
 export type TripInput = Pick<Trip, 'name' | 'startDate' | 'endDate' | 'destination' | 'currency' | 'cover'> & {
   members: string; // 用逗號分隔
+  location: string;
+  color: string;
 };
 
 export interface Ticket {
@@ -147,6 +154,7 @@ export interface Connection {
 }
 
 export interface TripList {
+  version?: number; // 腳本版本，第 7 版開始提供
   role: 'owner' | 'guest';
   trips: Trip[];
 }

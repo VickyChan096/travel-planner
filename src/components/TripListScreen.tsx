@@ -10,6 +10,7 @@ const TripFileModal = lazy(() => import('./TripFileModal'));
 interface TripListScreenProps {
   trips: Trip[];
   scriptUrl: string;
+  canSetPlace: boolean;
   isLoading: boolean;
   error: string;
   onOpen: (tripId: string) => void;
@@ -24,6 +25,7 @@ interface TripListScreenProps {
 export const TripListScreen: React.FC<TripListScreenProps> = ({
   trips,
   scriptUrl,
+  canSetPlace,
   isLoading,
   error,
   onOpen,
@@ -134,6 +136,7 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
       {editing && (
         <TripFormModal
           trip={editing === 'new' ? undefined : editing}
+          canSetPlace={canSetPlace}
           onClose={() => setEditing(null)}
           onSave={async (item) => {
             await onSave(item, editing === 'new' ? undefined : editing);

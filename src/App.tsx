@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { destinationOf } from './data/destination';
+import { tripColor } from './data/tripColor';
 import { isSameCode, readInvite, TripData } from './data/tripApi';
 import { useTrips } from './data/useTrips';
 import { ChecklistView } from './components/ChecklistView';
@@ -61,14 +62,13 @@ export default function App() {
   const pins = useMemo(
     () =>
       app.trips.flatMap((trip) => {
-        const details = app.details[trip.id];
-        if (!details || trip.archived || needsConnection || (tripId && tripId !== trip.id)) return [];
-        const { point, isKnown } = destinationOf(details.spots);
-        return isKnown ? [{ id: trip.id, point, label: trip.destination || trip.name }] : [];
+        if (trip.archived || needsConnection || (tripId && tripId !== trip.id)) return [];
+        const { point, isKnown } = destinationOf(trip, app.details[trip.id]?.spots);
+        return isKnown ? [{ id: trip.id, point, label: trip.destination || trip.name, color: tripColor(trip) }] : [];
       }),
     [app.trips, app.details, tripId, needsConnection]
   );
-  const destination = useMemo(() => (tripId && data ? destinationOf(data.spots) : null), [tripId, data]);
+  const destination = useMemo(() => (tripId && data ? destinationOf(data.trip, data.spots) : null), [tripId, data]);
 
   // 旅伴離開後要重新打開邀請連結才回得來，所以先確認
   const leave = () => (app.isOwner ? app.openTrip(null) : setIsLeaving(true));
@@ -110,6 +110,7 @@ export default function App() {
       <TripListScreen
         trips={app.trips}
         scriptUrl={connection.url}
+        canSetPlace={app.canSetPlace}
         isLoading={app.isLoading}
         error={app.error}
         onOpen={app.openTrip}
@@ -178,10 +179,14 @@ interface TripScreenProps {
 
 const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
   const [currentTab, setCurrentTab] = useState<NavigationTab>('itinerary');
+  const color = tripColor(data.trip);
   const links = data.links.filter((link) => /^https?:\/\//i.test(link.url));
 
   return (
-    <div className="min-h-screen bg-page flex flex-col font-body text-ink selection:bg-invert selection:text-on-invert">
+    <div
+      className="min-h-screen bg-page flex flex-col font-body text-ink selection:bg-invert selection:text-on-invert"
+      style={color ? ({ '--trip': color } as React.CSSProperties) : undefined}
+    >
       <Header currentTab={currentTab} onSelectTab={setCurrentTab} data={data} isOwner={app.isOwner} onLeave={onLeave} />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-36">

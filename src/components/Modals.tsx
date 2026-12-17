@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BACKUP_STATUS, Spot, SPOT_CATEGORIES, SpotInput, Trip, TripInput } from '../data/tripApi';
+import { parsePoint } from '../data/destination';
 import { TripDay } from '../data/tripView';
+import { ColorPicker } from './ColorPicker';
 import { RefreshCw, Trash2, X } from 'lucide-react';
 
 export const FIELD_CLASS =
@@ -119,11 +121,12 @@ export const CurrencySelect: React.FC<{ value: string; onChange: (currency: stri
 
 interface TripFormModalProps {
   trip?: Trip; // 沒有代表新增
+  canSetPlace: boolean; // 舊版腳本沒有座標和代表色
   onClose: () => void;
   onSave: (trip: TripInput) => Promise<void>;
 }
 
-export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, onClose, onSave }) => {
+export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, canSetPlace, onClose, onSave }) => {
   const { isBusy, error, submit } = useSubmit();
   const [form, setForm] = useState<TripInput>(() => ({
     name: trip?.name || '',
@@ -133,6 +136,8 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, onClose, onS
     members: trip?.members.join('、') || '',
     currency: trip?.currency || 'TWD',
     cover: trip?.cover || '',
+    location: trip?.location || '',
+    color: trip?.color || '',
   }));
   const bind = (key: keyof TripInput) => ({
     value: form[key],
@@ -146,7 +151,10 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, onClose, onS
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          submit(() => onSave({ ...form, name: form.name.trim() }));
+          submit(async () => {
+            if (form.location.trim() && !parsePoint(form.location)) throw new Error('座標格式應為「緯度, 經度」，例如 25.03, 121.56');
+            await onSave({ ...form, name: form.name.trim() });
+          });
         }}
         className="space-y-4"
       >
@@ -173,6 +181,16 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, onClose, onS
         <Field label="封面圖片網址">
           <input type="url" pattern="https://.*" placeholder="https://" {...bind('cover')} />
         </Field>
+        {canSetPlace ? (
+          <>
+            <Field label="座標（選填，沒填會依行程或目的地自動決定）">
+              <input type="text" placeholder="從 Google 地圖複製，如：25.03, 121.56" {...bind('location')} />
+            </Field>
+            <ColorPicker value={form.color} onChange={(color) => setForm((prev) => ({ ...prev, color }))} />
+          </>
+        ) : (
+          <p className="text-small text-muted">想設定座標和代表色，請先更新試算表裡的腳本，再重新載入。</p>
+        )}
         {isBusy && !trip && <p className="text-small text-muted">正在試算表建立這趟旅行的分頁，需要等一下…</p>}
         <FormActions isBusy={isBusy} error={error} onClose={onClose} />
       </form>

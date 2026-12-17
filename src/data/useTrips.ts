@@ -25,6 +25,7 @@ const STORE_KEY = 'trip_app_data';
 /** 上次讀到的資料。開啟 App 時先顯示這份，再到背景更新。 */
 interface Store {
   role: TripList['role'];
+  scriptVersion?: number; // 舊版腳本不會回報
   trips: Trip[];
   tripId: string | null; // null 代表停在旅行清單
   details: Record<string, TripData>;
@@ -120,7 +121,7 @@ export function useTrips() {
         // 讀取途中有人存檔，這份資料可能是舊的，重讀一次
         if (writesBefore !== writeCount.current) return load(conn, tripId);
         setStore((prev) => {
-          if (!('trip' in result)) return { ...prev, role: result.role, trips: result.trips };
+          if (!('trip' in result)) return { ...prev, role: result.role, trips: result.trips, scriptVersion: result.version };
           const { trip } = result;
           // 內容沒變就沿用原本的物件，避免地圖重新定位
           if (JSON.stringify(prev.details[trip.id]) === JSON.stringify(result)) return prev;
@@ -192,11 +193,11 @@ export function useTrips() {
 
   /** 連線失敗時丟出錯誤，由輸入畫面顯示。 */
   const connect = async (next: Connection) => {
-    const { role, trips } = await callScript<TripList>(next, 'listTrips');
+    const { role, trips, version } = await callScript<TripList>(next, 'listTrips');
     const tripId = role === 'guest' ? trips[0].id : null; // 旅伴只有一趟旅行，直接打開
     write(CONNECTION_KEY, next);
     setConnection(next);
-    setStore({ role, trips, tripId, details: {} });
+    setStore({ role, trips, tripId, scriptVersion: version, details: {} });
     setError('');
     if (tripId) load(next, tripId);
   };
@@ -361,6 +362,7 @@ export function useTrips() {
   return {
     connection,
     isOwner: store.role === 'owner',
+    canSetPlace: (store.scriptVersion ?? 0) >= 7, // 舊版腳本沒有座標和代表色
     trips: store.trips,
     tripId: store.tripId,
     details: store.details, // 讀過的旅行

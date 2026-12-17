@@ -190,9 +190,15 @@ button:disabled > .start-caption { visibility: hidden; }
   width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 2px solid var(--page); transition: opacity 0.2s;
 }
 .globe-pin span {
-  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; padding: 0 8px;
+  position: absolute; left: 50%; bottom: 14px; translate: -50% 0; white-space: nowrap; padding: 0 8px;
   background: var(--invert); color: var(--on-invert); font: 700 var(--size-small)/1.7 var(--type-body);
 }
+
+.globe-pin[data-side='none'] span { visibility: hidden; }
+.globe-pin[data-side='bottom'] span { bottom: auto; top: 14px; }
+.globe-pin:is([data-side='right'], [data-side='left']) span { bottom: auto; top: 50%; translate: 0 -50%; }
+.globe-pin[data-side='right'] span { left: 14px; }
+.globe-pin[data-side='left'] span { left: auto; right: 14px; }
 
 /* 地球的影子和光澤，位置與大小由 Globe 設定 */
 .globe-ball { position: absolute; left: 0; top: 0; width: 200px; height: 200px; margin: -100px; border-radius: 50%; pointer-events: none; }

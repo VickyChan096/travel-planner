@@ -8,7 +8,7 @@
  * @OnlyCurrentDoc
  */
 
-const API_VERSION = 6;
+const API_VERSION = 7;
 const PASSCODE_KEY = 'PASSCODE';
 const CODE_LENGTH = 12; // 通行碼和邀請碼的長度，不含連字號
 const MAX_TEXT = 5000;
@@ -19,6 +19,7 @@ const LOCATE_LIMIT = 10; // 每次讀取最多查詢幾個座標，避免等太�
 
 // type：text、date、time、number、bool、choice、url、auto（由腳本維護，不接受外部寫入）
 // sheetOnly：只在試算表使用，不傳給 App
+// addLater：後來才增加的欄位，舊的清單會自動補上
 const TRIPS = {
   sheet: '旅行',
   headerRow: 1,
@@ -37,11 +38,16 @@ const TRIPS = {
     { title: '自己的幣別', key: 'homeCurrency', type: 'text', width: 90, fallback: 'TWD' },
     { title: '當地時區', key: 'timezone', type: 'text', width: 130, fallback: 'Asia/Taipei' },
     { title: '封面圖片網址', key: 'cover', type: 'url', width: 160 },
+    { title: '座標', key: 'location', type: 'text', width: 150, addLater: true },
+    { title: '代表色', key: 'color', type: 'text', width: 80, addLater: true },
     { title: '總花費', key: 'spent', type: 'auto', width: 90 },
     { title: '封存', key: 'archived', type: 'bool', width: 60 },
     { title: 'ID', key: 'id', type: 'auto', hidden: true },
     { title: '分頁 ID', key: 'tabs', type: 'auto', hidden: true },
-    { title: '已同步內容', key: 'synced', type: 'auto', hidden: true }
+    { title: '已同步內容', key: 'synced', type: 'auto', hidden: true },
+    { title: '目的地緯度', key: 'lat', type: 'auto', hidden: true, addLater: true },
+    { title: '目的地經度', key: 'lng', type: 'auto', hidden: true, addLater: true },
+    { title: '目的地座標依據', key: 'locatedBy', type: 'auto', hidden: true, addLater: true }
   ]
 };
 
@@ -238,8 +244,9 @@ function doPost(e) {
     };
     const actions = {
       listTrips: () => withLock_(() => ({
+        version: API_VERSION,
         role: access.owner ? 'owner' : 'guest',
-        trips: syncTrips_().filter(trip => access.owner || trip.id === tripId).map(trip => publicTrip_(trip, access.owner))
+        trips: locateTrips_(syncTrips_().filter(trip => access.owner || trip.id === tripId)).map(trip => publicTrip_(trip, access.owner))
       })),
       addTrip: () => ownerOnly(() => addTrip_(request.trip)),
       updateTrip: () => ownerOnly(() => updateTrip_(tripId, request.trip, request.version)),
@@ -279,8 +286,8 @@ function addTrip_(input) {
   checkDates_(trip);
   return withLock_(() => {
     trip.id = Utilities.getUuid();
-    appendRow_(readTable_(requireSheet_(TRIPS.sheet), TRIPS), trip);
-    return publicTrip_(findById_(syncTrips_(), trip.id), true);
+    appendRow_(readTrips_(), trip);
+    return publicTrip_(locateTrips_([findById_(syncTrips_(), trip.id)])[0], true);
   });
 }
 
@@ -291,7 +298,7 @@ function updateTrip_(id, input, knownVersion) {
     checkConflict_(TRIPS, current, knownVersion);
     checkDates_(Object.assign({}, current, changes));
     writeRow_(readTable_(requireSheet_(TRIPS.sheet), TRIPS), current.row, changes);
-    return publicTrip_(findById_(syncTrips_(), id), true);
+    return publicTrip_(locateTrips_([findById_(syncTrips_(), id)])[0], true);
   });
 }
 
@@ -315,7 +322,7 @@ function getTrip_(tripId, isOwner) {
 }
 
 function readTrip_(tripId, isOwner) {
-  const trip = findById_(syncTrips_(), tripId);
+  const trip = locateTrips_([findById_(syncTrips_(), tripId)])[0];
   const result = {};
   Object.keys(TABLES).forEach(name => {
     const items = readItems_(trip, name);
@@ -385,10 +392,45 @@ function checkDates_(trip) {
   if (trip.startDate && trip.endDate && trip.endDate < trip.startDate) throw apiError_('INVALID', '結束日期不能早於開始日期');
 }
 
-/** 讓總清單和各趟旅行的分頁保持一致。沒有變動的旅行會直接略過。 */
-function syncTrips_(force) {
+/** 讀取總清單，並補上新版才有的欄位。會修改試算表，所以要在鎖定中呼叫。 */
+function readTrips_() {
   const sheet = requireSheet_(TRIPS.sheet);
   const data = readTable_(sheet, TRIPS);
+  const missing = TRIPS.columns.filter(column => !data.columns[column.key]);
+  if (!missing.length) return data;
+  missing.forEach(column => {
+    const previous = TRIPS.columns[TRIPS.columns.indexOf(column) - 1];
+    const index = columnMap_(sheet, TRIPS)[previous.key] + 1;
+    sheet.insertColumnAfter(index - 1);
+    sheet.getRange(TRIPS.headerRow + 1, index, sheet.getMaxRows() - TRIPS.headerRow, 1).clearDataValidations().setNumberFormat('General'); // 新欄位會沿用左邊那欄的格式
+    formatColumn_(sheet, TRIPS, column, index);
+  });
+  return readTable_(sheet, TRIPS);
+}
+
+/** 目的地改變時重新查詢座標。行程還沒有地點時，App 用它決定地球上的位置。 */
+function locateTrips_(trips) {
+  const basisOf = trip => JSON.stringify([trip.destination]);
+  const waiting = trips.filter(trip => trip.locatedBy !== basisOf(trip));
+  if (!waiting.length) return trips;
+  const data = readTable_(requireSheet_(TRIPS.sheet), TRIPS);
+  waiting.forEach((trip, i) => {
+    trip.lat = null;
+    trip.lng = null;
+    if (i >= LOCATE_LIMIT) return; // 下次讀取時再查
+    const place = trip.destination.split(/[、,，;；\/／]/)[0].trim(); // 有好幾個目的地時，以第一個為準
+    const point = place ? geocode_(place) : null;
+    if (point) { trip.lat = point.lat; trip.lng = point.lng; }
+    trip.locatedBy = basisOf(trip);
+    writeRow_(data, trip.row, { lat: point ? point.lat : '', lng: point ? point.lng : '', locatedBy: trip.locatedBy });
+  });
+  return trips;
+}
+
+/** 讓總清單和各趟旅行的分頁保持一致。沒有變動的旅行會直接略過。 */
+function syncTrips_(force) {
+  const data = readTrips_();
+  const sheet = data.sheet;
   const seen = {};
   let created = false;
   data.items.forEach(trip => {
@@ -611,7 +653,7 @@ function isShared_(column) {
 function publicItem_(item, table) {
   const result = { id: item.id, version: version_(table, item) };
   table.columns.forEach(column => { if (isShared_(column)) result[column.key] = item[column.key]; });
-  if (table === TABLES.spots) { result.lat = item.lat; result.lng = item.lng; }
+  if (table === TABLES.spots || table === TRIPS) { result.lat = item.lat; result.lng = item.lng; }
   return result;
 }
 
@@ -651,7 +693,7 @@ function readTable_(sheet, table) {
       const item = { row: first + i };
       table.columns.forEach(column => {
         const index = columns[column.key] - 1;
-        item[column.key] = readCell_(column, row[index], shown[i][index], timeZone);
+        item[column.key] = index >= 0 ? readCell_(column, row[index], shown[i][index], timeZone) : readCell_(column, '', '', timeZone);
       });
       if (item[table.required]) items.push(item); // 沒有名稱的列視為空白列
     });
@@ -674,6 +716,7 @@ function columnMap_(sheet, table) {
   const map = {};
   table.columns.forEach(column => {
     const index = headers.indexOf(column.title);
+    if (index < 0 && column.addLater) return; // 由 readTrips_ 補上
     if (index < 0) throw apiError_('SHEET_CHANGED', '「' + sheet.getName() + '」分頁找不到欄位：' + column.title);
     map[column.key] = index + 1;
   });
@@ -757,6 +800,8 @@ function clean_(table, input) {
           if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw invalid('格式應為 09:30');
         }
         if (column.type === 'choice' && column.options.indexOf(value) < 0) throw invalid('沒有這個選項');
+        if (column.key === 'location' && !isPoint_(value)) throw invalid('格式應為 25.03, 121.56');
+        if (column.key === 'color' && !/^#[0-9a-f]{6}$/i.test(value)) throw invalid('格式應為 #1567fb');
         if (column.type === 'url' && !/^https:\/\//i.test(value)) throw invalid('必須以 https:// 開頭');
       }
     }
@@ -796,15 +841,23 @@ function pointFromUrl_(url) {
 
 /** 先從網址取座標，沒有才用地址或名稱查詢。 */
 function locate_(spot) {
-  const point = pointFromUrl_(spot.mapUrl);
-  if (point) return point;
+  return pointFromUrl_(spot.mapUrl) || geocode_(spot.address || spot.name);
+}
+
+function geocode_(text) {
   try {
-    const found = Maps.newGeocoder().setLanguage('zh-TW').geocode(spot.address || spot.name);
+    const found = Maps.newGeocoder().setLanguage('zh-TW').geocode(text);
     if (found.status === 'OK' && found.results.length) return found.results[0].geometry.location;
   } catch (err) {
-    console.warn('查詢座標失敗：' + err.message); // 沒有座標仍可儲存行程
+    console.warn('查詢座標失敗：' + err.message); // 沒有座標仍可儲存
   }
   return null;
+}
+
+/** 緯度在前、經度在後，和 Google 地圖複製出來的順序一樣。 */
+function isPoint_(text) {
+  const match = text.match(/^(-?\d+(?:\.\d+)?)\s*[,，]\s*(-?\d+(?:\.\d+)?)$/);
+  return Boolean(match) && Math.abs(match[1]) <= 90 && Math.abs(match[2]) <= 180;
 }
 
 function isDate_(text) {
@@ -884,23 +937,22 @@ function json_(body) {
 // ---------- 建立分頁 ----------
 
 function formatTable_(sheet, table) {
-  const first = table.headerRow + 1;
-  const rows = sheet.getMaxRows() - table.headerRow;
-  const width = table.columns.length;
-  sheet.getRange(table.headerRow, 1, 1, width).setValues([table.columns.map(column => column.title)])
-    .setFontWeight('bold').setBackground('#1f7766').setFontColor('#ffffff');
-  table.columns.forEach((column, i) => {
-    const range = sheet.getRange(first, i + 1, rows, 1);
-    const rule = validation_(column);
-    if (rule) range.setDataValidation(rule);
-    if (column.type === 'date') range.setNumberFormat('yyyy-mm-dd');
-    else if (['text', 'time', 'url', 'choice'].indexOf(column.type) >= 0) range.setNumberFormat('@'); // 避免 1/2 被轉成日期
-    if (column.key === 'spent') range.setNumberFormat('#,##0');
-    if (column.type === 'auto') range.setFontColor('#666666');
-    if (column.hidden) sheet.hideColumns(i + 1);
-    else sheet.setColumnWidth(i + 1, column.width);
-  });
+  table.columns.forEach((column, i) => formatColumn_(sheet, table, column, i + 1));
   sheet.setFrozenRows(table.headerRow);
+}
+
+function formatColumn_(sheet, table, column, index) {
+  sheet.getRange(table.headerRow, index).setValue(column.title)
+    .setFontWeight('bold').setBackground('#1f7766').setFontColor('#ffffff');
+  const range = sheet.getRange(table.headerRow + 1, index, sheet.getMaxRows() - table.headerRow, 1);
+  const rule = validation_(column);
+  if (rule) range.setDataValidation(rule);
+  if (column.type === 'date') range.setNumberFormat('yyyy-mm-dd');
+  else if (['text', 'time', 'url', 'choice'].indexOf(column.type) >= 0) range.setNumberFormat('@'); // 避免 1/2 被轉成日期
+  if (column.key === 'spent') range.setNumberFormat('#,##0');
+  if (column.type === 'auto') range.setFontColor('#666666');
+  if (column.hidden) sheet.hideColumns(index);
+  else sheet.setColumnWidth(index, column.width);
 }
 
 function validation_(column) {
