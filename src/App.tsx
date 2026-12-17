@@ -57,7 +57,7 @@ export default function App() {
     setTimeout(() => setIsFadingOut(false), FADE_MS);
   };
 
-  // 讀過的旅行才知道座標，標在地球上；出發後只留這一趟
+  // 有座標的旅行標在地球上；出發後只留這一趟
   const pins = useMemo(
     () =>
       app.trips.flatMap((trip) => {
