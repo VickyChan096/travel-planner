@@ -3,19 +3,29 @@ import type { ExpressionSpecification, LayerSpecification, StyleSpecification } 
 
 export type Theme = 'day' | 'night';
 
+// 黑灰白，像印刷的地圖集。地圖不支援 CSS 變數，所以另外寫在這裡。
 const PALETTES = {
   day: {
-    land: '#f7f8f3', sea: '#8fc7c8', wood: '#d5e5cf', ice: '#ffffff', border: '#9fb3ab',
-    road: '#ffffff', roadEdge: '#d3dbd4', building: '#e3e8e1', text: '#29443f', halo: '#f7f8f3', sky: '#d8ecef', glow: 0.12,
+    land: '#ffffff', sea: '#d6d6d6', coast: '#111111', wood: '#f0f0f0', ice: '#fafafa', border: '#9a9a9a',
+    road: '#c4c4c4', roadEdge: '#ffffff', building: '#e4e4e4', text: '#111111', halo: '#ffffff',
   },
   night: {
-    land: '#2c5a5a', sea: '#103447', wood: '#316454', ice: '#6f929a', border: '#6a9a9a',
-    road: '#5d8c8a', roadEdge: '#234a4c', building: '#3b6c6c', text: '#cfe6e2', halo: '#0b1f29', sky: '#0a1a28', glow: 0.3,
+    land: '#4a4a4a', sea: '#262626', coast: '#c4c4c4', wood: '#545454', ice: '#6a6a6a', border: '#929292',
+    road: '#8c8c8c', roadEdge: '#363636', building: '#606060', text: '#f2f2f2', halo: '#111111',
   },
 };
 
 const LABEL: ExpressionSpecification = ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name:zh'], ['get', 'name']];
 const MAIN_ROADS: ExpressionSpecification = ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]];
+
+/** 圖磚在換日線和北極的邊緣會被畫成海岸線，用海的顏色蓋掉。 */
+const SEAMS: GeoJSON.MultiLineString = {
+  type: 'MultiLineString',
+  coordinates: [
+    Array.from({ length: 30 }, (_, i) => [180, -17 - i * 2]),
+    Array.from({ length: 73 }, (_, i) => [-180 + i * 5, 85.04]),
+  ],
+};
 
 export function globeStyle(theme: Theme): StyleSpecification {
   const c = PALETTES[theme];
@@ -34,15 +44,11 @@ export function globeStyle(theme: Theme): StyleSpecification {
   return {
     version: 8,
     projection: { type: 'globe' },
-    light: { anchor: 'viewport', position: [1.5, 0, 0], intensity: 0.3 },
-    sky: {
-      'sky-color': c.sky,
-      'horizon-color': c.sky,
-      'fog-color': c.sky,
-      'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, c.glow, 4, c.glow, 7, 0],
-    },
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-    sources: { omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+    sources: {
+      omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+      seams: { type: 'geojson', data: SEAMS },
+    },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': c.land } },
       {
@@ -56,6 +62,12 @@ export function globeStyle(theme: Theme): StyleSpecification {
         paint: { 'fill-color': c.ice, 'fill-antialias': false },
       },
       { id: 'sea', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': c.sea } },
+      {
+        id: 'coast', type: 'line', source: 'omt', 'source-layer': 'water',
+        filter: ['in', ['get', 'class'], ['literal', ['ocean', 'lake']]],
+        paint: { 'line-color': c.coast, 'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.6, 6, 1, 12, 0.6] },
+      },
+      { id: 'seams', type: 'line', source: 'seams', maxzoom: 6, paint: { 'line-color': c.sea, 'line-width': 5 } },
       {
         id: 'road-edge', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 9, filter: MAIN_ROADS,
         layout: { 'line-cap': 'round', 'line-join': 'round' },

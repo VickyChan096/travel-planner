@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowLeft, ChevronRight, LocateFixed, Moon, Plus, RefreshCw, Sun, SunMoon } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import '../src/tokens.css';
 import './globe.css';
 import { Globe, GlobeHandle } from './Globe';
 import type { Theme } from './mapStyle';
@@ -137,10 +138,11 @@ const NewTripForm: React.FC<NewTripFormProps> = ({ onPreview, onCancel, onSave }
         />
       </label>
       <p id="coordinates-hint" className={error ? 'hint error' : 'hint'} aria-live="polite">
+        {error && <i aria-hidden="true">!</i>}
         {error || (point ? `緯度 ${point.lat}，經度 ${point.lng}` : '可以貼「緯度, 經度」或完整的 Google Maps 網址')}
       </p>
       <div className="row">
-        <button type="button" className="quiet" onClick={onCancel}>
+        <button type="button" className="secondary" onClick={onCancel}>
           取消
         </button>
         <button className="primary" disabled={Boolean(error)}>
