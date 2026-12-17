@@ -4,6 +4,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Spot } from '../data/tripApi';
 import { SpotBadge } from './SpotCard';
 import { timeSlot, TripDay } from '../data/tripView';
+import { Button } from '@/components/ui/button';
 import {
   ExternalLink,
   Expand,
@@ -1092,15 +1093,14 @@ export const GoogleMapsRouteMap = React.forwardRef<
           {/* Fullscreen center exit button only (全螢幕模式上方正中間「退出」按鈕) */}
           {isFullscreen && (
             <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[500]">
-              <button
+              <Button
                 type="button"
                 onClick={() => setIsFullscreen(false)}
-                className="btn btn-primary"
                 title="退出全螢幕 (ESC)"
               >
-                <X className="w-4 h-4" />
+                <X />
                 <span>退出</span>
-              </button>
+              </Button>
             </div>
           )}
 

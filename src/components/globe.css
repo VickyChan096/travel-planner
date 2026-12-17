@@ -100,7 +100,7 @@
 }
 
 /* 白天夜晚按鈕放在手札外面的背景右上角 */
-.start-theme { position: absolute; z-index: 10; top: calc((var(--gap-top) - 38px) / 2); right: var(--gap); transition: opacity 0.3s; }
+.start-theme { position: absolute; z-index: 10; top: calc((var(--gap-top) - 44px) / 2); right: var(--gap); transition: opacity 0.3s; }
 .is-flying > .start-theme { opacity: 0; }
 
 /* 等畫框離開畫面後才出現，避免和面板上的文字重複 */
@@ -143,7 +143,7 @@ button:disabled > .start-caption { visibility: hidden; }
   .start-frame { flex: 1; height: auto; margin: var(--mat) var(--mat) 72px; }
   .start-coords { display: block; left: calc(50% + var(--mat)); bottom: 46px; font-variant-numeric: tabular-nums; }
   .start-credit { top: auto; bottom: 46px; }
-  .start-theme { top: 24px; right: min(32px, (100vw - var(--book-width)) / 4 - 19px); }
+  .start-theme { top: 27px; right: min(35px, (100vw - var(--book-width)) / 4 - 16px); }
 }
 
 /* 書頁比較窄時，只留地圖出處 */

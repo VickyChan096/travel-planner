@@ -13,6 +13,7 @@ import { LeaveModal } from './components/Modals';
 import { StartScreen } from './components/StartScreen';
 import { TripListScreen } from './components/TripListScreen';
 import { NavigationTab } from './types';
+import { Button } from '@/components/ui/button';
 import { ArrowUp, ExternalLink, Map, RefreshCw } from 'lucide-react';
 
 const FADE_MS = 500; // 抵達後淡出地球的時間，要和 globe.css 一致
@@ -77,12 +78,12 @@ export default function App() {
     <div className="space-y-5">
       <p role="alert" className="alert-text">{app.error}</p>
       <div className="flex gap-2">
-        <button type="button" onClick={app.reload} className="btn btn-primary">
+        <Button type="button" onClick={app.reload}>
           再試一次
-        </button>
-        <button type="button" onClick={leave} className="btn btn-text">
+        </Button>
+        <Button type="button" onClick={leave} variant="ghost">
           {app.isOwner ? '所有旅行' : '離開'}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -234,7 +235,7 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
       {createPortal(
           <div className="fixed bottom-6 right-6 z-[990] flex flex-col items-center gap-[12px] pointer-events-auto">
             {/* 回到圖台按鈕 (位於 totop 上方，使用 Map icon) */}
-            <button
+            <Button
               id="scroll-to-map-btn"
               type="button"
               onClick={() => {
@@ -255,24 +256,26 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
                   scrollToMap();
                 }
               }}
-              className="w-12 h-12 rounded-button bg-surface text-ink border border-line-strong flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+              variant="outline"
+              size="icon-lg"
               title="回到圖台"
               aria-label="回到圖台"
             >
-              <Map className="w-6 h-6 stroke-[2.2]" />
-            </button>
+              <Map />
+            </Button>
 
             {/* Back to Top Floating Button */}
-            <button
+            <Button
               id="back-to-top-btn"
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="w-12 h-12 rounded-button bg-invert hover:bg-invert-hover active:scale-95 text-on-invert border border-page flex items-center justify-center transition-all cursor-pointer"
+              size="icon-lg"
+              className="border-page"
               title="回到上方"
               aria-label="回到上方"
             >
-              <ArrowUp className="w-6 h-6 stroke-[2.5]" />
-            </button>
+              <ArrowUp />
+            </Button>
           </div>,
         document.body
       )}

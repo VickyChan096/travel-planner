@@ -4,6 +4,7 @@ import { localTotal } from '../data/expenses';
 import { TripData } from '../data/tripApi';
 import { formatMoney, sortTickets, tripDates } from '../data/tripView';
 import { TripCover } from './TripCover';
+import { Button } from '@/components/ui/button';
 import { LayoutList, LogOut } from 'lucide-react';
 
 const TABS: { id: NavigationTab; label: string }[] = [
@@ -84,15 +85,16 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, data, i
               </span>
             </button>
 
-            <button
+            <Button
               type="button"
               onClick={onLeave}
-              className="w-11 h-11 rounded-button flex items-center justify-center hover:bg-subtle transition cursor-pointer shrink-0"
+              variant="ghost"
+              size="icon"
               title={isOwner ? '所有旅行' : '離開這趟旅行'}
               aria-label={isOwner ? '所有旅行' : '離開這趟旅行'}
             >
-              {isOwner ? <LayoutList className="w-5 h-5" /> : <LogOut className="w-5 h-5" />}
-            </button>
+              {isOwner ? <LayoutList /> : <LogOut />}
+            </Button>
           </div>
         </div>
 

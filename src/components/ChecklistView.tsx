@@ -5,6 +5,7 @@ import { ChecklistFormModal } from './ChecklistFormModal';
 import { DeleteModal, FIELD_CLASS } from './Modals';
 import { SyncStatus } from './SyncStatus';
 import { useToast } from './Toast';
+import { Button } from '@/components/ui/button';
 import { Check, ChevronDown, Edit3, Plus, Search, Trash2 } from 'lucide-react';
 
 const SEARCH_MIN_ITEMS = 6; // 項目不多時不需要搜尋
@@ -65,24 +66,27 @@ const EntryRow: React.FC<EntryRowProps> = ({ entry, onToggle, onEdit, onDelete }
           {details.length > 0 && <span className="block text-small text-muted-foreground break-words">{details.join('・')}</span>}
         </span>
       </button>
-      <button
+      <Button
         type="button"
         onClick={() => onEdit(entry)}
-        className="w-11 h-11 rounded-button flex items-center justify-center hover:bg-subtle cursor-pointer shrink-0"
+        variant="ghost"
+        size="icon"
         title="編輯"
         aria-label={`編輯${entry.title}`}
       >
-        <Edit3 className="w-4 h-4" />
-      </button>
-      <button
+        <Edit3 />
+      </Button>
+      <Button
         type="button"
         onClick={() => onDelete(entry)}
-        className="-mr-3 w-11 h-11 rounded-button flex items-center justify-center hover:bg-subtle cursor-pointer shrink-0"
+        variant="ghost"
+        size="icon"
+        className="-mr-[12px] desktop:-mr-[8px]"
         title="刪除"
         aria-label={`刪除${entry.title}`}
       >
-        <Trash2 className="w-4 h-4" />
-      </button>
+        <Trash2 />
+      </Button>
     </div>
   );
 };
@@ -115,14 +119,13 @@ const Panel: React.FC<PanelProps> = ({ title, entries, isOpenAtStart = false, ad
       {isExpanded && (
         <div className="pb-6 space-y-5">
           {children}
-          <button
+          <Button
             type="button"
             onClick={onAdd}
-            className="btn btn-primary"
           >
-            <Plus className="w-5 h-5" />
+            <Plus />
             {addLabel}
-          </button>
+          </Button>
         </div>
       )}
     </section>

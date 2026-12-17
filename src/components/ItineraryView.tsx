@@ -10,6 +10,7 @@ import { useToast } from './Toast';
 import { TicketPanel } from './TicketPanel';
 import { DayPills } from './DayPills';
 import { DeleteModal, SpotFormModal } from './Modals';
+import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, FileText, Plus } from 'lucide-react';
 
 const TripFileModal = lazy(() => import('./TripFileModal'));
@@ -261,14 +262,14 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         ))}
 
         <div className="flex flex-wrap gap-3 py-6 border-t border-line">
-          <button type="button" onClick={() => setEditing('new')} className="btn btn-primary">
-            <Plus className="w-5 h-5" />
+          <Button type="button" onClick={() => setEditing('new')}>
+            <Plus />
             新增行程
-          </button>
-          <button type="button" onClick={() => setIsFileOpen(true)} className="btn btn-secondary">
-            <FileText className="w-5 h-5" />
+          </Button>
+          <Button type="button" onClick={() => setIsFileOpen(true)} variant="outline">
+            <FileText />
             用 AI 或檔案調整行程
-          </button>
+          </Button>
         </div>
 
         <SyncStatus isLoading={isLoading} onReload={onReload} />

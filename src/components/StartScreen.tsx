@@ -3,6 +3,7 @@ import { Moon, Sun } from 'lucide-react';
 import { Destination } from '../data/destination';
 import { useTheme } from '../data/useTheme';
 import { Approach, Globe, GlobeHandle, GlobePin } from './Globe';
+import { Button } from '@/components/ui/button';
 import './globe.css';
 
 interface StartScreenProps {
@@ -124,15 +125,17 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         <div className="start-sunglasses"><span /></div>
       </div>
 
-      <button
+      <Button
         type="button"
         onClick={toggle}
-        className="start-theme w-11 h-11 rounded-button flex items-center justify-center text-muted-foreground hover:text-ink cursor-pointer"
+        variant="ghost"
+        size="icon"
+        className="start-theme text-muted-foreground"
         title={theme === 'day' ? '切換成夜晚' : '切換成白天'}
         aria-label={theme === 'day' ? '切換成夜晚' : '切換成白天'}
       >
-        {theme === 'day' ? <Moon className="w-5 h-5" strokeWidth={1.5} /> : <Sun className="w-5 h-5" strokeWidth={1.5} />}
-      </button>
+        {theme === 'day' ? <Moon strokeWidth={1.5} /> : <Sun strokeWidth={1.5} />}
+      </Button>
 
       {!isPanelOpen && !isFadingOut && (
         <button

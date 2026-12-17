@@ -7,6 +7,7 @@ import { ExpenseFormModal } from './ExpenseFormModal';
 import { DeleteModal } from './Modals';
 import { SyncStatus } from './SyncStatus';
 import { useToast } from './Toast';
+import { Button } from '@/components/ui/button';
 import { ArrowRight, Banknote, CreditCard, Edit3, LucideIcon, Plus, Smartphone, Trash2 } from 'lucide-react';
 
 const PAYMENT_ICONS: Record<string, LucideIcon> = { 信用卡: CreditCard, 交通卡: Smartphone, 行動支付: Smartphone };
@@ -62,10 +63,10 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ data, isLoading,
           </p>
         </header>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={() => setEditing('new')} className="btn btn-primary">
-            <Plus className="w-5 h-5" />
+          <Button type="button" onClick={() => setEditing('new')}>
+            <Plus />
             新增支出
-          </button>
+          </Button>
           <SyncStatus isLoading={isLoading} onReload={onReload} />
         </div>
       </section>
@@ -152,25 +153,27 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ data, isLoading,
                       </p>
                     )}
                   </div>
-                  <div className="flex items-center shrink-0 -mr-3">
-                    <button
+                  <div className="flex items-center shrink-0 -mr-[12px] desktop:-mr-[8px]">
+                    <Button
                       type="button"
                       onClick={() => setEditing(expense)}
-                      className="w-11 h-11 rounded-button flex items-center justify-center hover:bg-subtle cursor-pointer"
+                      variant="ghost"
+                      size="icon"
                       title="編輯"
                       aria-label={`編輯${expense.item}`}
                     >
-                      <Edit3 className="w-4 h-4" />
-                    </button>
-                    <button
+                      <Edit3 />
+                    </Button>
+                    <Button
                       type="button"
                       onClick={() => setDeleting(expense)}
-                      className="w-11 h-11 rounded-button flex items-center justify-center hover:bg-subtle cursor-pointer"
+                      variant="ghost"
+                      size="icon"
                       title="刪除"
                       aria-label={`刪除${expense.item}`}
                     >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                      <Trash2 />
+                    </Button>
                   </div>
                 </div>
               </div>

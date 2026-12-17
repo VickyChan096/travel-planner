@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { TripData, TripImport } from '../data/tripApi';
 import { ChangeLine, diffTrip, exportTemplate, exportTrip, ParsedFile, parseTripFile, withRemovals } from '../data/tripFile';
 import { FIELD_CLASS, Modal, useSubmit } from './Modals';
+import { Button } from '@/components/ui/button';
 import { Check, Copy, Download, FolderOpen, RefreshCw } from 'lucide-react';
 
 interface TripFileModalProps {
@@ -11,8 +12,6 @@ interface TripFileModalProps {
   onImport: (content: TripImport) => Promise<void>;
 }
 
-const SECONDARY_BUTTON = 'btn btn-secondary flex-1';
-const PRIMARY_BUTTON = 'btn btn-primary';
 
 const ChangeList: React.FC<{ label: string; lines: ChangeLine[] }> = ({ label, lines }) =>
   lines.length > 0 ? (
@@ -122,23 +121,22 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
             </p>
           )}
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               disabled={isBusy}
               onClick={() => setFile(null)}
-              className="btn btn-secondary"
+              variant="outline"
             >
               返回
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={isBusy || (!hasChanges && !shouldRemove)}
               onClick={() => submit(() => onImport(shouldRemove ? withRemovals(diff) : diff.content))}
-              className={PRIMARY_BUTTON}
             >
-              {isBusy && <RefreshCw className="w-4 h-4 animate-spin" />}
+              {isBusy && <RefreshCw className="animate-spin" />}
               {isBusy ? '套用中…' : data ? '套用修改' : '建立旅行'}
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
@@ -154,14 +152,14 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
             貼給 Gemini、ChatGPT 等 AI，再說你想怎麼{data ? '改' : '玩'}。也可以下載後自己編輯。
           </p>
           <div className="flex gap-2">
-            <button type="button" onClick={copy} className={SECONDARY_BUTTON}>
-              {isCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+            <Button type="button" onClick={copy} variant="outline" className="flex-1">
+              {isCopied ? <Check /> : <Copy />}
               {isCopied ? '已複製' : '複製內容'}
-            </button>
-            <button type="button" onClick={download} className={SECONDARY_BUTTON}>
-              <Download className="w-4 h-4" />
+            </Button>
+            <Button type="button" onClick={download} variant="outline" className="flex-1">
+              <Download />
               下載檔案
-            </button>
+            </Button>
           </div>
           {data && (
             <p className="text-small text-muted-foreground">
@@ -192,13 +190,13 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
             </p>
           )}
           <div className="flex gap-2">
-            <button type="button" onClick={() => fileInput.current?.click()} className={SECONDARY_BUTTON}>
-              <FolderOpen className="w-4 h-4" />
+            <Button type="button" onClick={() => fileInput.current?.click()} variant="outline" className="flex-1">
+              <FolderOpen />
               選擇檔案
-            </button>
-            <button type="submit" disabled={!text.trim()} className={`${PRIMARY_BUTTON} flex-1`}>
+            </Button>
+            <Button type="submit" disabled={!text.trim()} className="flex-1">
               檢查修改
-            </button>
+            </Button>
           </div>
           <input
             ref={fileInput}

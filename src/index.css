@@ -31,53 +31,6 @@ select {
   line-height: 1.4 !important;
 }
 
-/* 按鈕：主要（反白）、次要（外框）、文字 */
-@utility btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 22px;
-  border: 1px solid transparent;
-  border-radius: var(--corner-button);
-  font-size: var(--size-body);
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.15s;
-  &:disabled {
-    background-color: var(--disabled);
-    border-color: transparent;
-    color: var(--on-disabled);
-    cursor: default;
-  }
-}
-
-@utility btn-primary {
-  background-color: var(--invert);
-  color: var(--on-invert);
-  &:hover:not(:disabled) {
-    background-color: var(--invert-hover);
-  }
-}
-
-@utility btn-secondary {
-  border-color: var(--line-strong);
-  color: var(--ink);
-  &:hover:not(:disabled) {
-    background-color: var(--subtle);
-  }
-}
-
-@utility btn-text {
-  padding-inline: 14px;
-  color: var(--ink);
-  &:hover:not(:disabled) {
-    background-color: var(--subtle);
-  }
-}
-
 /* 錯誤訊息不用顏色區分，改用粗體和驚嘆號 */
 @utility alert-text {
   position: relative;

@@ -4,6 +4,7 @@ import { BACKUP_STATUS, Spot, SPOT_CATEGORIES, SpotInput, Trip, TripInput } from
 import { parsePoint } from '../data/destination';
 import { TripDay } from '../data/tripView';
 import { ColorPicker } from './ColorPicker';
+import { Button } from '@/components/ui/button';
 import { RefreshCw, Trash2, X } from 'lucide-react';
 
 export const FIELD_CLASS =
@@ -29,15 +30,17 @@ export const Modal: React.FC<ModalProps> = ({ title, maxWidth, isBusy, onClose, 
       <div
         className={`bg-surface rounded-box border border-line ${maxWidth} w-full p-5 sm:p-6 relative max-h-[90vh] overflow-y-auto my-auto dialog-modal-card z-10`}
       >
-        <button
+        <Button
           type="button"
           onClick={onClose}
           disabled={isBusy}
-          className="absolute top-3 right-3 w-10 h-10 rounded-button flex items-center justify-center text-ink hover:bg-subtle transition cursor-pointer disabled:opacity-50"
+          variant="ghost"
+          size="icon"
+          className="absolute top-3 right-3"
           aria-label="關閉"
         >
-          <X className="w-5 h-5" />
-        </button>
+          <X />
+        </Button>
         <h3 className="font-display text-place font-black mb-5 pr-10">{title}</h3>
         {children}
       </div>
@@ -83,22 +86,21 @@ export const FormActions: React.FC<{ isBusy: boolean; error: string; onClose: ()
   <>
     <ErrorText message={error} />
     <div className="flex items-center justify-end space-x-2 pt-2">
-      <button
+      <Button
         type="button"
         onClick={onClose}
         disabled={isBusy}
-        className="btn btn-secondary"
+        variant="outline"
       >
         取消
-      </button>
-      <button
+      </Button>
+      <Button
         type="submit"
         disabled={isBusy}
-        className="btn btn-primary"
       >
-        {isBusy && <RefreshCw className="w-4 h-4 animate-spin" />}
+        {isBusy && <RefreshCw className="animate-spin" />}
         {isBusy ? '儲存中…' : '儲存'}
-      </button>
+      </Button>
     </div>
   </>
 );
@@ -311,12 +313,12 @@ export const LeaveModal: React.FC<{ onClose: () => void; onLeave: () => void }> 
   <Modal title="要離開這趟旅行嗎？" maxWidth="max-w-sm" isBusy={false} onClose={onClose}>
     <p className="text-body">這台裝置會忘記這趟旅行，試算表裡的資料不會刪除。想再回來時，重新打開邀請連結就可以了。</p>
     <div className="mt-5 flex justify-end gap-2">
-      <button type="button" onClick={onClose} className="btn btn-secondary">
+      <Button type="button" onClick={onClose} variant="outline">
         取消
-      </button>
-      <button type="button" onClick={onLeave} className="btn btn-primary">
+      </Button>
+      <Button type="button" onClick={onLeave}>
         離開
-      </button>
+      </Button>
     </div>
   </Modal>
 );
@@ -366,22 +368,21 @@ export const DeleteModal: React.FC<DeleteModalProps> = ({ title, name, warning, 
         )}
         <ErrorText message={error} />
         <div className="flex items-center justify-end space-x-2">
-          <button
+          <Button
             type="button"
             disabled={isBusy}
             onClick={onClose}
-            className="btn btn-secondary"
+            variant="outline"
           >
             取消
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={isBusy || !canDelete}
-            className="btn btn-primary"
           >
-            {isBusy ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+            {isBusy ? <RefreshCw className="animate-spin" /> : <Trash2 />}
             <span>{isBusy ? '刪除中…' : '確認刪除'}</span>
-          </button>
+          </Button>
         </div>
       </form>
     </Modal>

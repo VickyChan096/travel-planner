@@ -3,6 +3,7 @@ import { Spot } from '../data/tripApi';
 import { stayText } from '../data/tripView';
 import { buildGoogleMapsUrl } from '../utils/googleMapsUrl';
 import { GoogleMapsPinIcon } from './GoogleMapsPinIcon';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Check, Copy, Edit3, ExternalLink, MapPin, Trash2 } from 'lucide-react';
 
 interface ParsedLink {
@@ -111,9 +112,6 @@ export const SpotBadge: React.FC<{ label?: string }> = ({ label }) => (
   </span>
 );
 
-const ICON_BUTTON =
-  'w-11 h-11 rounded-button flex items-center justify-center text-ink hover:bg-subtle transition cursor-pointer shrink-0';
-
 interface SpotCardProps {
   spot: Spot;
   number?: number; // 沒有編號代表備案
@@ -215,34 +213,36 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
           </button>
         )}
 
-        <div className="flex flex-wrap items-center -ml-3">
+        <div className="flex flex-wrap items-center -ml-[12px] desktop:-ml-[8px]">
           {lat !== null && lng !== null && (
-            <button
+            <Button
               type="button"
               onClick={() => onFocusOnMap(spot.id, lng, lat)}
-              className={ICON_BUTTON}
+              variant="ghost"
+              size="icon"
               title="在圖台定位並放大"
               aria-label="在圖台定位並放大"
             >
-              <MapPin className="w-5 h-5" />
-            </button>
+              <MapPin />
+            </Button>
           )}
           <a
             href={buildGoogleMapsUrl(spot)}
             target="_blank"
             rel="noopener noreferrer"
-            className={ICON_BUTTON}
+            data-slot="button"
+            className={buttonVariants({ variant: 'ghost', size: 'icon' })}
             title="在 Google Maps 開啟"
             aria-label="在 Google Maps 開啟"
           >
-            <GoogleMapsPinIcon className="w-5 h-5 grayscale" />
+            <GoogleMapsPinIcon className="grayscale" />
           </a>
-          <button type="button" onClick={() => onEdit(spot)} className={ICON_BUTTON} title="編輯" aria-label={`編輯${spot.name}`}>
-            <Edit3 className="w-5 h-5" />
-          </button>
-          <button type="button" onClick={() => onDelete(spot)} className={ICON_BUTTON} title="刪除" aria-label={`刪除${spot.name}`}>
-            <Trash2 className="w-5 h-5" />
-          </button>
+          <Button type="button" onClick={() => onEdit(spot)} variant="ghost" size="icon" title="編輯" aria-label={`編輯${spot.name}`}>
+            <Edit3 />
+          </Button>
+          <Button type="button" onClick={() => onDelete(spot)} variant="ghost" size="icon" title="刪除" aria-label={`刪除${spot.name}`}>
+            <Trash2 />
+          </Button>
           {(lat === null || lng === null) && <span className="ml-3 text-small text-muted-foreground">地圖上找不到，可補上地址</span>}
         </div>
       </div>
