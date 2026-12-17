@@ -75,7 +75,7 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
                 <span className="block text-body leading-snug font-medium truncate group-hover:underline underline-offset-4">
                   {trip.name}
                 </span>
-                <span className="block text-small text-muted truncate">
+                <span className="block text-small text-muted-foreground truncate">
                   {[tripDates(trip), trip.destination, trip.members.join('、')].filter(Boolean).join('・')}
                 </span>
               </span>
@@ -99,7 +99,7 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
         ))}
       </ul>
 
-      {visibleTrips.length === 0 && <p className="py-4 text-muted">{isLoading ? '讀取中…' : '還沒有旅行，先新增一趟吧'}</p>}
+      {visibleTrips.length === 0 && <p className="py-4 text-muted-foreground">{isLoading ? '讀取中…' : '還沒有旅行，先新增一趟吧'}</p>}
 
       <div className="start-actions flex items-center gap-2">
         <div className="-ml-3 mr-auto flex">

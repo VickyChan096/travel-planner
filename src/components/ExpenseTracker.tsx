@@ -53,11 +53,11 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ data, isLoading,
     <div className="space-y-8">
       <section>
         <header className="pb-5 mb-5 border-b-[3px] border-line-strong">
-          <h2 className="text-small text-muted">總累計支出</h2>
+          <h2 className="text-small text-muted-foreground">總累計支出</h2>
           <p className="font-display text-title font-black tabular-nums break-words">
             {localSum !== null ? formatMoney(localSum, trip.currency) : formatMoney(totalSpent(expenses), homeCurrency)}
           </p>
-          <p className="mt-1 text-small text-muted tabular-nums">
+          <p className="mt-1 text-small text-muted-foreground tabular-nums">
             {localSum !== null && `約 ${formatMoney(totalSpent(expenses), homeCurrency)}，`}已記錄 {expenses.length} 筆消費
           </p>
         </header>
@@ -73,19 +73,19 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ data, isLoading,
       {canSplit && (
         <section className="pt-5 border-t-[3px] border-line-strong">
           <h3 className="font-display text-section font-black">分帳結算</h3>
-          {transfers.length === 0 && <p className="mt-2 text-muted">目前打平了，不用互相給錢。</p>}
+          {transfers.length === 0 && <p className="mt-2 text-muted-foreground">目前打平了，不用互相給錢。</p>}
           <div className="mt-2 divide-y divide-line">
             {transfers.map(({ from, to, amount }) => (
               <p key={`${from}-${to}`} className="py-3 flex items-center gap-2 text-body">
                 <span className="font-bold break-all">{from}</span>
-                <span className="text-small text-muted shrink-0">要給</span>
+                <span className="text-small text-muted-foreground shrink-0">要給</span>
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span className="font-bold break-all">{to}</span>
                 <span className="ml-auto font-bold tabular-nums shrink-0">{formatMoney(amount, homeCurrency)}</span>
               </p>
             ))}
           </div>
-          {withoutPayer > 0 && <p className="mt-2 text-small text-muted">有 {withoutPayer} 筆沒填付款人，沒有算進來。</p>}
+          {withoutPayer > 0 && <p className="mt-2 text-small text-muted-foreground">有 {withoutPayer} 筆沒填付款人，沒有算進來。</p>}
         </section>
       )}
 
@@ -111,7 +111,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ data, isLoading,
 
         <div className="mt-4 border-y border-line divide-y divide-line">
           {visibleExpenses.length === 0 && (
-            <p className="py-8 text-muted">{isFiltered ? '沒有符合的支出' : '還沒有支出，點上面的按鈕開始記帳'}</p>
+            <p className="py-8 text-muted-foreground">{isFiltered ? '沒有符合的支出' : '還沒有支出，點上面的按鈕開始記帳'}</p>
           )}
 
           {visibleExpenses.map((expense) => {
@@ -121,11 +121,11 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ data, isLoading,
               <div key={expense.id} className="pt-4 pb-3">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-small text-muted">{days.find((day) => day.key === expense.date)?.label}</p>
+                    <p className="text-small text-muted-foreground">{days.find((day) => day.key === expense.date)?.label}</p>
                     <h4 className="font-display text-note leading-snug font-bold break-words">{expense.item}</h4>
                   </div>
                   <div className="shrink-0 text-right tabular-nums">
-                    <p className="text-small text-muted">
+                    <p className="text-small text-muted-foreground">
                       {expense.currency !== homeCurrency
                         ? expense.rate
                           ? `約 ${formatMoney(homeAmount(expense), homeCurrency)}`
@@ -141,7 +141,7 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ data, isLoading,
                 {expense.note && <p className="mt-1 text-body break-words whitespace-pre-wrap">{expense.note}</p>}
 
                 <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0 text-small text-muted">
+                  <div className="min-w-0 text-small text-muted-foreground">
                     <p className="flex items-center gap-1.5">
                       <PaymentIcon className="w-4 h-4 shrink-0" />
                       <span>{[expense.payment, expense.category].filter(Boolean).join('・')}</span>

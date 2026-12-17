@@ -43,7 +43,7 @@ const Chips: React.FC<{ names: string[]; selected: string[]; onToggle: (name: st
 
 const ChipGroup: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div role="group" aria-label={label}>
-    <p className="text-small text-muted mb-1.5">{label}</p>
+    <p className="text-small text-muted-foreground mb-1.5">{label}</p>
     {children}
   </div>
 );
@@ -165,7 +165,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
                 className={FIELD_CLASS}
               />
             </Field>
-            <p className="mt-1 text-small text-muted flex flex-wrap justify-between gap-x-3">
+            <p className="mt-1 text-small text-muted-foreground flex flex-wrap justify-between gap-x-3">
               <span>{homeValue > 0 ? `約 ${formatMoney(homeValue, homeCurrency)}` : '會自動帶入今天的匯率，也可以自己改'}</span>
               <a
                 href="https://www.exchangerate-api.com"
@@ -208,7 +208,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
             <Chips names={people} selected={[paidBy]} onToggle={(name) => setPaidBy(name === paidBy ? '' : name)} />
           </ChipGroup>
         ) : (
-          <p className="text-small text-muted">在「編輯旅行」填上成員，就能記錄誰付錢並自動分帳。</p>
+          <p className="text-small text-muted-foreground">在「編輯旅行」填上成員，就能記錄誰付錢並自動分帳。</p>
         )}
         {paidBy && people.length > 1 && (
           <ChipGroup label="誰要分攤">

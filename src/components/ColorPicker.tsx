@@ -10,7 +10,7 @@ export const ColorPicker: React.FC<{ value: string; onChange: (color: string) =>
   const isCustom = Boolean(color) && TRIP_COLORS.every((option) => option.value !== color);
   return (
     <fieldset>
-      <legend className="text-small text-muted">代表色</legend>
+      <legend className="text-small text-muted-foreground">代表色</legend>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {[{ name: '黑色', value: '' }, ...TRIP_COLORS].map((option) => (
           <label key={option.value} className="cursor-pointer" title={option.name}>
@@ -40,7 +40,7 @@ export const ColorPicker: React.FC<{ value: string; onChange: (color: string) =>
           自訂
         </label>
       </div>
-      {isCustom && isTooLight(color) && <p className="mt-2 text-small text-muted">這個顏色偏淺，在白底上可能看不清楚。</p>}
+      {isCustom && isTooLight(color) && <p className="mt-2 text-small text-muted-foreground">這個顏色偏淺，在白底上可能看不清楚。</p>}
     </fieldset>
   );
 };

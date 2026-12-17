@@ -49,7 +49,7 @@ const EntryRow: React.FC<EntryRowProps> = ({ entry, onToggle, onEdit, onDelete }
           {entry.done && <Check className="w-3.5 h-3.5 stroke-[3]" />}
         </span>
         <span className="min-w-0">
-          <span className={`block text-body break-words ${entry.done ? 'text-muted line-through' : 'font-medium'}`}>
+          <span className={`block text-body break-words ${entry.done ? 'text-muted-foreground line-through' : 'font-medium'}`}>
             {isTodo && entry.important && (
               <span
                 className="inline-flex w-[18px] h-[18px] mr-1.5 rounded-full bg-invert text-on-invert text-small font-bold leading-none items-center justify-center align-[-2px]"
@@ -62,7 +62,7 @@ const EntryRow: React.FC<EntryRowProps> = ({ entry, onToggle, onEdit, onDelete }
             )}
             {entry.title}
           </span>
-          {details.length > 0 && <span className="block text-small text-muted break-words">{details.join('・')}</span>}
+          {details.length > 0 && <span className="block text-small text-muted-foreground break-words">{details.join('・')}</span>}
         </span>
       </button>
       <button
@@ -107,7 +107,7 @@ const Panel: React.FC<PanelProps> = ({ title, entries, isOpenAtStart = false, ad
         className="w-full min-h-[44px] py-4 flex items-baseline gap-3 text-left cursor-pointer"
       >
         <span className="font-display text-section font-black break-words min-w-0">{title}</span>
-        <span className="text-body text-muted tabular-nums shrink-0">
+        <span className="text-body text-muted-foreground tabular-nums shrink-0">
           {entries.filter((entry) => entry.done).length} / {entries.length}
         </span>
         <ChevronDown className={`ml-auto w-5 h-5 self-center shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
@@ -131,7 +131,7 @@ const Panel: React.FC<PanelProps> = ({ title, entries, isOpenAtStart = false, ad
 
 const LIST_CLASS = 'border-y border-line divide-y divide-line';
 const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="py-2 text-muted">{children}</p>
+  <p className="py-2 text-muted-foreground">{children}</p>
 );
 
 /** 未完成的排前面，期限近的優先；其他維持試算表裡的順序。 */
@@ -227,7 +227,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
       })}
 
       {savingCount > 0 ? (
-        <p role="status" className="h-9 flex items-center justify-center text-small text-muted">
+        <p role="status" className="h-9 flex items-center justify-center text-small text-muted-foreground">
           正在存到試算表，還有 {savingCount} 項…
         </p>
       ) : (

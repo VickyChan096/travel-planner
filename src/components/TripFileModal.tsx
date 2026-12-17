@@ -25,7 +25,7 @@ const ChangeList: React.FC<{ label: string; lines: ChangeLine[] }> = ({ label, l
           <li key={index} className="py-2.5 text-body break-words">
             <span className="font-medium">{title}</span>
             {details.map((detail) => (
-              <span key={detail} className="block text-small text-muted">
+              <span key={detail} className="block text-small text-muted-foreground">
                 {detail}
               </span>
             ))}
@@ -109,7 +109,7 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
               />
               <span>
                 <span className="font-bold">從行程刪除這 {diff.removed.length} 項</span>
-                <span className="block text-small text-muted">不勾選就會保留。AI 有時會漏掉內容，請先看過再勾。</span>
+                <span className="block text-small text-muted-foreground">不勾選就會保留。AI 有時會漏掉內容，請先看過再勾。</span>
               </span>
             </label>
           )}
@@ -150,7 +150,7 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
       <div className="space-y-5">
         <section className="space-y-2.5">
           <h4 className="text-body font-bold">1. {data ? '取得目前的行程' : '取得空白範本'}</h4>
-          <p className="text-small text-muted">
+          <p className="text-small text-muted-foreground">
             貼給 Gemini、ChatGPT 等 AI，再說你想怎麼{data ? '改' : '玩'}。也可以下載後自己編輯。
           </p>
           <div className="flex gap-2">
@@ -164,7 +164,7 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
             </button>
           </div>
           {data && (
-            <p className="text-small text-muted">
+            <p className="text-small text-muted-foreground">
               只包含行程和交通票券，不含記帳和清單。說明裡的訂位號碼、姓名會一起給 AI，不想提供請先刪掉。
             </p>
           )}
@@ -214,7 +214,7 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
               check(content);
             }}
           />
-          <p className="text-small text-muted">存檔前會先列出差異讓你確認。</p>
+          <p className="text-small text-muted-foreground">存檔前會先列出差異讓你確認。</p>
         </form>
       </div>
     </Modal>

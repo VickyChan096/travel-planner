@@ -233,7 +233,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               {activeDay.number && <span className="sr-only">{activeDay.label}：</span>}
               {dayTitle}
             </h2>
-            <p className="mt-2 text-small text-muted">
+            <p className="mt-2 text-small text-muted-foreground">
               {activeDay.dateStr}，{stopCount} 個停靠點
             </p>
           </div>

@@ -142,7 +142,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
       id={`spot-${spot.id}`}
       className="grid sm:grid-cols-[116px_minmax(0,1fr)] lg:grid-cols-[140px_minmax(0,5fr)_minmax(0,6fr)] gap-x-6 lg:gap-x-10 gap-y-3 py-8 border-t border-line first-of-type:border-t-0 scroll-mt-36 sm:scroll-mt-40"
     >
-      <div className="flex sm:flex-col items-center sm:items-start gap-x-3 gap-y-1 text-small text-muted">
+      <div className="flex sm:flex-col items-center sm:items-start gap-x-3 gap-y-1 text-small text-muted-foreground">
         <SpotBadge label={isBackup ? undefined : String(number)} />
         {spot.start && <span className="sm:mt-2 font-display text-place font-medium text-ink">{spot.start}</span>}
         {spot.end && <span>到 {spot.end}</span>}
@@ -173,7 +173,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
         <div>
           <h4 className="font-display text-place font-black break-words">{spot.name}</h4>
           {(spot.category || isBackup) && (
-            <p className="text-small text-muted">{[isBackup && '備案，有空再去', spot.category].filter(Boolean).join('・')}</p>
+            <p className="text-small text-muted-foreground">{[isBackup && '備案，有空再去', spot.category].filter(Boolean).join('・')}</p>
           )}
         </div>
 
@@ -207,7 +207,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
           <button
             type="button"
             onClick={handleCopy}
-            className="flex items-start gap-1.5 text-left text-small text-muted hover:text-ink cursor-pointer"
+            className="flex items-start gap-1.5 text-left text-small text-muted-foreground hover:text-ink cursor-pointer"
             title={isCopied ? '已複製' : '複製地址'}
           >
             {isCopied ? <Check className="w-4 h-4 mt-[3px] shrink-0" /> : <Copy className="w-4 h-4 mt-[3px] shrink-0" />}
@@ -243,7 +243,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
           <button type="button" onClick={() => onDelete(spot)} className={ICON_BUTTON} title="刪除" aria-label={`刪除${spot.name}`}>
             <Trash2 className="w-5 h-5" />
           </button>
-          {(lat === null || lng === null) && <span className="ml-3 text-small text-muted">地圖上找不到，可補上地址</span>}
+          {(lat === null || lng === null) && <span className="ml-3 text-small text-muted-foreground">地圖上找不到，可補上地址</span>}
         </div>
       </div>
     </article>

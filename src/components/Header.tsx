@@ -58,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, data, i
             <TripCover trip={trip} />
             <div className="min-w-0">
               <h1 className="font-display text-note font-black leading-tight truncate">{trip.name}</h1>
-              <p className="text-small text-muted truncate">
+              <p className="text-small text-muted-foreground truncate">
                 {[tripDates(trip), trip.destination].filter(Boolean).join(' ')}
                 {ticketNumbers && <span className="hidden md:inline">，{ticketNumbers}</span>}
               </p>
@@ -72,13 +72,13 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, data, i
               className="hidden sm:block px-3 py-1.5 text-right text-small hover:underline underline-offset-4 cursor-pointer"
               title="消費記帳"
             >
-              <span className="block text-muted">總累計支出</span>
+              <span className="block text-muted-foreground">總累計支出</span>
               <span className="block font-bold">
                 {localSum === null ? (
                   homeSum
                 ) : (
                   <>
-                    {formatMoney(localSum, trip.currency)} <span className="text-muted font-normal">({homeSum})</span>
+                    {formatMoney(localSum, trip.currency)} <span className="text-muted-foreground font-normal">({homeSum})</span>
                   </>
                 )}
               </span>
@@ -105,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, data, i
               aria-current={currentTab === id ? 'page' : undefined}
               onClick={() => onSelectTab(id)}
               className={`min-h-[44px] text-body whitespace-nowrap border-b-[3px] cursor-pointer shrink-0 ${
-                currentTab === id ? 'border-ink font-bold' : 'border-transparent text-muted hover:text-ink'
+                currentTab === id ? 'border-ink font-bold' : 'border-transparent text-muted-foreground hover:text-ink'
               }`}
             >
               {label}

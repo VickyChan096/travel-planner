@@ -2,7 +2,7 @@ import React from 'react';
 import { RefreshCw } from 'lucide-react';
 
 export const SyncStatus: React.FC<{ isLoading: boolean; onReload: () => void }> = ({ isLoading, onReload }) => (
-  <div className="flex items-center justify-center gap-1.5 text-small text-muted">
+  <div className="flex items-center justify-center gap-1.5 text-small text-muted-foreground">
     <span>{isLoading ? '正在更新…' : '資料來自 Google 試算表'}</span>
     <button
       type="button"

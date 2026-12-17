@@ -127,7 +127,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
       <button
         type="button"
         onClick={toggle}
-        className="start-theme w-11 h-11 rounded-button flex items-center justify-center text-muted hover:text-ink cursor-pointer"
+        className="start-theme w-11 h-11 rounded-button flex items-center justify-center text-muted-foreground hover:text-ink cursor-pointer"
         title={theme === 'day' ? '切換成夜晚' : '切換成白天'}
         aria-label={theme === 'day' ? '切換成夜晚' : '切換成白天'}
       >

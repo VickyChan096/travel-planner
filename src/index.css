@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn.css";
 @import "./tokens.css";
 
 /* User requirement: Minimum font size 14px */
@@ -17,8 +19,9 @@ select {
   font-size: 16px !important;
 }
 
-/* User requirement: Elements do NOT need shadows */
-*, *::before, *::after {
+/* 全站不用陰影，地圖套件自帶的也拿掉。元件的鍵盤焦點框是用 box-shadow 畫的，所以不能全部關掉 */
+.maplibregl-map,
+.maplibregl-map * {
   box-shadow: none !important;
 }
 
@@ -111,7 +114,7 @@ select {
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--muted);
+  background: var(--muted-foreground);
 }
 
 /* Firefox */
@@ -169,7 +172,7 @@ select {
   height: 22px !important;
   font-size: 18px !important;
   line-height: 1 !important;
-  color: var(--muted) !important;
+  color: var(--muted-foreground) !important;
   border-radius: 6px !important;
   display: flex !important;
   align-items: center !important;

@@ -289,7 +289,7 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
                 className="hover:underline underline-offset-4 flex items-center"
               >
                 <span>{link.title}</span>
-                <ExternalLink className="w-3.5 h-3.5 ml-1 text-muted" />
+                <ExternalLink className="w-3.5 h-3.5 ml-1 text-muted-foreground" />
               </a>
             ))}
           </div>

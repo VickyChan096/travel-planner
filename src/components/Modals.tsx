@@ -7,7 +7,7 @@ import { ColorPicker } from './ColorPicker';
 import { RefreshCw, Trash2, X } from 'lucide-react';
 
 export const FIELD_CLASS =
-  'w-full min-h-[42px] px-0 pt-1.5 pb-2 focus:pb-1.5 text-body font-medium bg-surface text-ink placeholder:text-muted placeholder:font-normal border-b border-line-strong focus:border-b-[3px] rounded-box outline-none';
+  'w-full min-h-[42px] px-0 pt-1.5 pb-2 focus:pb-1.5 text-body font-medium bg-surface text-ink placeholder:text-muted-foreground placeholder:font-normal border-b border-line-strong focus:border-b-[3px] rounded-box outline-none';
 
 interface ModalProps {
   title: string;
@@ -71,7 +71,7 @@ const ErrorText: React.FC<{ message: string }> = ({ message }) =>
 
 export const Field: React.FC<{ label: string; required?: boolean; children: React.ReactNode }> = ({ label, required, children }) => (
   <label className="block">
-    <span className="block text-small text-muted">
+    <span className="block text-small text-muted-foreground">
       {label}
       {required && <span className="text-ink font-bold">*</span>}
     </span>
@@ -189,9 +189,9 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, canSetPlace,
             <ColorPicker value={form.color} onChange={(color) => setForm((prev) => ({ ...prev, color }))} />
           </>
         ) : (
-          <p className="text-small text-muted">想設定座標和代表色，請先更新試算表裡的腳本，再重新載入。</p>
+          <p className="text-small text-muted-foreground">想設定座標和代表色，請先更新試算表裡的腳本，再重新載入。</p>
         )}
-        {isBusy && !trip && <p className="text-small text-muted">正在試算表建立這趟旅行的分頁，需要等一下…</p>}
+        {isBusy && !trip && <p className="text-small text-muted-foreground">正在試算表建立這趟旅行的分頁，需要等一下…</p>}
         <FormActions isBusy={isBusy} error={error} onClose={onClose} />
       </form>
     </Modal>
@@ -349,7 +349,7 @@ export const DeleteModal: React.FC<DeleteModalProps> = ({ title, name, warning, 
         </p>
         {mustTypeName && (
           <label className="block">
-            <span className="block text-small text-muted break-words">
+            <span className="block text-small text-muted-foreground break-words">
               請輸入「<span className="font-bold text-ink">{name}</span>」來確認刪除
             </span>
             <input
