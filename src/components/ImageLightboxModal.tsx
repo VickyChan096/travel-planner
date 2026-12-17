@@ -337,7 +337,7 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
     >
       {/* Toast 提示訊息 */}
       {toastMessage && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 text-white text-xs px-4 py-2 rounded-full shadow-2xl border border-white/20 animate-in fade-in slide-in-from-top-2 pointer-events-none whitespace-nowrap">
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-neutral-900 text-white text-xs px-4 py-2 rounded-full shadow-2xl border border-white/20 animate-in fade-in slide-in-from-top-2 pointer-events-none whitespace-nowrap">
           {toastMessage}
         </div>
       )}
@@ -416,7 +416,7 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
             title="複製圖片網址"
             aria-label="複製圖片網址"
           >
-            {isCopied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+            {isCopied ? <Check className="w-4 h-4 text-white" /> : <Copy className="w-4 h-4" />}
           </button>
 
 
@@ -452,7 +452,7 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
           src={imageUrl}
           alt={title}
           draggable={false}
-          className="max-h-[85vh] max-w-full w-auto object-contain rounded-lg shadow-2xl ring-1 ring-white/10 transition-transform select-none"
+          className="max-h-[85vh] max-w-full w-auto object-contain transition-transform select-none"
           style={{
             transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
             transition: isDragging ? 'none' : 'transform 0.15s ease-out',

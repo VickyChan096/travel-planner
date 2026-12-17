@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useImperativeHandle } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Spot } from '../data/tripApi';
+import { SpotBadge } from './SpotCard';
 import { timeSlot, TripDay } from '../data/tripView';
 import {
   ExternalLink,
@@ -36,7 +37,6 @@ interface MapPointItem {
   isBackup: boolean;
   id: string;
   label: string;
-  color: string;
   lng: number;
   lat: number;
   displayName: string;
@@ -44,6 +44,10 @@ interface MapPointItem {
 
 type LocatedSpot = Spot & { lat: number; lng: number };
 const hasLocation = (spot: Spot): spot is LocatedSpot => spot.lat !== null && spot.lng !== null;
+
+// 地圖圖磚一直是淺色，所以標記不跟著夜間模式換色
+const INK = '#111111';
+const PAPER = '#ffffff';
 
 const TAIWAN_CENTER: [number, number] = [120.96, 23.7];
 
@@ -139,10 +143,12 @@ const BasemapThumbnail: React.FC<{ id: BasemapId; previewTileUrl?: string; isAct
 
   return (
     <div
-      className={`relative w-8 h-8 rounded-md overflow-hidden shrink-0 border ${
+      className={`relative w-8 h-8 overflow-hidden shrink-0 border ${
+        id === 'satellite' ? '' : 'grayscale'
+      } ${
         isActive
-          ? 'border-[#1f7766] ring-1 ring-[#1f7766]/40'
-          : 'border-slate-200'
+          ? 'border-ink ring-1 ring-ink'
+          : 'border-line'
       }`}
     >
       {/* Clean fallback mini-map SVG (also used directly for vector 'standard' style) */}
@@ -186,6 +192,31 @@ const BasemapThumbnail: React.FC<{ id: BasemapId; previewTileUrl?: string; isAct
           className="absolute inset-0 w-full h-full object-cover"
         />
       )}
+    </div>
+  );
+};
+
+/** 沒有 label 代表備案。 */
+const RouteRow: React.FC<{ spot: Spot; label?: string; onSelect: (id: string) => void }> = ({ spot, label, onSelect }) => {
+  const time = timeSlot(spot);
+  const arrowIndex = spot.category === '交通' ? spot.name.indexOf('→') : -1;
+  return (
+    <div
+      onClick={() => onSelect(spot.id)}
+      className="flex items-center gap-3 py-1.5 cursor-pointer hover:underline underline-offset-4"
+    >
+      <SpotBadge label={label} />
+      <h4 className="flex-1 min-w-0 truncate text-body font-bold">
+        {arrowIndex > 0 ? (
+          <>
+            <span className="text-muted font-medium">{spot.name.slice(0, arrowIndex).trimEnd()}</span>{' '}
+            {spot.name.slice(arrowIndex)}
+          </>
+        ) : (
+          spot.name
+        )}
+      </h4>
+      {time && <span className="text-small text-muted shrink-0">{time}</span>}
     </div>
   );
 };
@@ -292,8 +323,8 @@ export const GoogleMapsRouteMap = React.forwardRef<
     const routeData = buildRouteGeoJson(itinerary);
     const spiderData = spiderLegsDataRef.current;
     const isSatelliteMode = basemapIdRef.current === 'satellite';
-    const routeColor = isSatelliteMode ? '#34d399' : '#1f7766';
-    const spiderColor = isSatelliteMode ? '#f8fafc' : '#475569';
+    const routeColor = isSatelliteMode ? PAPER : INK;
+    const spiderColor = isSatelliteMode ? PAPER : INK;
     const spiderOpacity = isSatelliteMode ? 0.9 : 0.75;
 
     const existingRouteSource = map.getSource('route-source') as maplibregl.GeoJSONSource | undefined;
@@ -382,21 +413,20 @@ export const GoogleMapsRouteMap = React.forwardRef<
 
     const titleEl = document.createElement('div');
     titleEl.style.cssText =
-      'font-weight: 700; font-size: 13px; color: #0f172a; line-height: 1.4; margin-bottom: 8px; padding: 0 18px; white-space: normal; word-break: break-word; overflow-wrap: anywhere;';
+      'font-weight: 700; font-size: 14px; color: var(--ink); line-height: 1.4; margin-bottom: 8px; padding: 0 18px; white-space: normal; word-break: break-word; overflow-wrap: anywhere;';
     titleEl.textContent = item.displayName;
     popupContent.appendChild(titleEl);
 
     const detailBtn = document.createElement('button');
     detailBtn.type = 'button';
     detailBtn.textContent = '查看細節';
-    const baseBg = item.isBackup ? '#f97316' : '#1f7766';
-    const hoverBg = item.isBackup ? '#ea580c' : '#175d50';
-    detailBtn.style.cssText = `display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #ffffff; background-color: ${baseBg}; padding: 5px 12px; border-radius: 6px; border: none; cursor: pointer; transition: background-color 0.15s; width: 100%;`;
+    detailBtn.style.cssText =
+      'display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--on-invert); background-color: var(--invert); padding: 5px 12px; border-radius: var(--corner-button); border: none; cursor: pointer; transition: background-color 0.15s; width: 100%;';
     detailBtn.onmouseenter = () => {
-      detailBtn.style.backgroundColor = hoverBg;
+      detailBtn.style.backgroundColor = 'var(--invert-hover)';
     };
     detailBtn.onmouseleave = () => {
-      detailBtn.style.backgroundColor = baseBg;
+      detailBtn.style.backgroundColor = 'var(--invert)';
     };
     detailBtn.onclick = (e) => {
       e.stopPropagation();
@@ -418,15 +448,15 @@ export const GoogleMapsRouteMap = React.forwardRef<
 
     const { isBackup } = item;
     const size = isBackup ? 32 : 28;
-    const border = isBackup ? '2.5px solid #ffffff' : '2px solid #ffffff';
-    const fontSize = isBackup ? '14px' : '12px';
+    const border = `2px solid ${isBackup ? INK : PAPER}`;
+    const fontSize = '14px';
     const fontWeight = isBackup ? '500' : 'bold';
 
     el.innerHTML = `
       <div style="
         position: relative;
-        background: ${item.color};
-        color: #ffffff;
+        background: ${isBackup ? PAPER : INK};
+        color: ${isBackup ? INK : PAPER};
         width: ${size}px;
         height: ${size}px;
         border-radius: 50%;
@@ -445,7 +475,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
     return el;
   };
 
-  // Create dark-green circular cluster marker (+N) for completely overlapping points
+  // Create circular cluster marker (+N) for completely overlapping points
   const createClusterElement = (group: MapPointItem[]): HTMLDivElement => {
     const el = document.createElement('div');
     const names = group.map((g) => g.displayName).join('、');
@@ -453,8 +483,8 @@ export const GoogleMapsRouteMap = React.forwardRef<
 
     el.innerHTML = `
       <div style="
-        background: #145347;
-        color: #ffffff;
+        background: ${INK};
+        color: ${PAPER};
         width: 36px;
         height: 36px;
         border-radius: 50%;
@@ -463,7 +493,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
         align-items: center;
         justify-content: center;
         font-weight: 800;
-        font-size: 13px;
+        font-size: 14px;
         letter-spacing: -0.02em;
         box-shadow: 0 3px 8px rgba(0,0,0,0.35);
         cursor: pointer;
@@ -494,7 +524,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
     // 編號要和清單一致，所以先編號再濾掉沒有座標的地點
     const toItem = (spot: Spot, label: string, isBackup: boolean): MapPointItem[] =>
       hasLocation(spot)
-        ? [{ isBackup, id: spot.id, label, color: isBackup ? '#f97316' : '#1f7766', lng: spot.lng, lat: spot.lat, displayName: spot.name }]
+        ? [{ isBackup, id: spot.id, label, lng: spot.lng, lat: spot.lat, displayName: spot.name }]
         : [];
     const items = [
       ...spots.flatMap((spot, idx) => toItem(spot, String(idx + 1), false)),
@@ -572,7 +602,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
             width: 16px;
             height: 16px;
             border-radius: 50%;
-            background: rgba(15, 23, 42, 0.78);
+            background: rgba(17, 17, 17, 0.8);
             border: 2px solid #ffffff;
             color: #ffffff;
             font-size: 10px;
@@ -735,7 +765,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
       const bounds = new maplibregl.LngLatBounds(allCoords[0], allCoords[0]);
       allCoords.forEach((coord) => bounds.extend(coord));
       map.fitBounds(bounds, {
-        padding: 45,
+        padding: { top: 45, bottom: 45, left: 45, right: 75 }, // 右邊多留空間，標記才不會被工具列蓋住
         maxZoom: 15,
         duration: animate ? 300 : 0,
       });
@@ -782,15 +812,15 @@ export const GoogleMapsRouteMap = React.forwardRef<
             <div style="
               width: 16px;
               height: 16px;
-              background-color: #2563eb;
-              border: 2.5px solid #ffffff;
+              background-color: ${PAPER};
+              border: 5px solid ${INK};
               border-radius: 50%;
-              box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25), 0 2px 4px rgba(0,0,0,0.3);
+              outline: 2px solid ${PAPER};
             "></div>
           `;
 
           const popup = new maplibregl.Popup({ offset: 12, closeButton: false }).setHTML(
-            '<div style="font-weight: 600; font-size: 12px; color: #1e40af; padding: 2px;">📍 您的目前位置</div>'
+            '<div style="font-weight: 600; font-size: 14px; color: var(--ink); padding: 2px;">您的目前位置</div>'
           );
 
           const uMarker = new maplibregl.Marker({ element: userEl, anchor: 'center' })
@@ -1001,24 +1031,10 @@ export const GoogleMapsRouteMap = React.forwardRef<
   const isRotated = Math.abs(bearing) > 1 || Math.abs(pitch) > 1;
 
   return (
-    <div className="bg-white rounded-lg border border-slate-200 overflow-hidden mb-6">
-      {/* Top Header Bar */}
-      <div className="p-4 sm:p-5 bg-slate-50 border-b border-slate-200">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#1f7766]/10 text-[#1f7766] flex items-center justify-center shrink-0">
-              <List className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-bold text-slate-900">
-              {day.label} 行程清單
-            </h3>
-          </div>
-        </div>
-        {day.theme && <p className="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">{day.theme}</p>}
-      </div>
-
-      {/* 1. 先：站點與交通清單 (Clean Transit List) */}
-      <div className="p-4 sm:p-5 bg-white space-y-3">
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 items-start">
+      {/* 1. 先：站點與交通清單 */}
+      <section>
+        <h3 className="font-display text-place font-black mb-2">行程清單</h3>
         {day.spots.map((spot, idx) => {
           const nextSpot = day.spots[idx + 1];
           const directionsUrl =
@@ -1028,111 +1044,52 @@ export const GoogleMapsRouteMap = React.forwardRef<
             )}&destination=${encodeURIComponent(nextSpot.address || nextSpot.name)}`;
 
           return (
-            <div key={spot.id} className="relative">
-              {/* Spot Item */}
-              <div
-                onClick={() => onSelectSpot(spot.id)}
-                className="p-3 sm:p-3.5 rounded-lg border transition flex items-center justify-between cursor-pointer bg-slate-50/60 border-slate-200 hover:border-[#1f7766]/40 hover:bg-[#1f7766]/5"
-              >
-                {/* 站點編號與名稱 */}
-                <div className="flex items-center space-x-2.5 min-w-0 pr-2">
-                  <div className="w-5 h-5 rounded-full flex items-center justify-center font-bold text-xs shrink-0 text-white bg-[#1f7766]">
-                    {idx + 1}
-                  </div>
-                  <h4 className="font-bold text-slate-900 text-sm truncate">
-                    {(() => {
-                      const displayName = spot.name;
-                      const arrowIndex =
-                        spot.category === '交通' ? displayName.indexOf('→') : -1;
-                      if (arrowIndex > 0) {
-                        const originPart = displayName.slice(0, arrowIndex).trimEnd();
-                        const restPart = displayName.slice(arrowIndex);
-                        return (
-                          <>
-                            <span className="text-slate-400 font-medium">{originPart}</span>{' '}
-                            <span>{restPart}</span>
-                          </>
-                        );
-                      }
-                      return displayName;
-                    })()}
-                  </h4>
-                </div>
-
-                {/* 預計時間 */}
-                {timeSlot(spot) && (
-                  <div className="flex items-center gap-1 text-sm text-slate-400 font-light shrink-0">
-                    <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>{timeSlot(spot)}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Transit Connector between Spots */}
+            <div key={spot.id}>
+              <RouteRow spot={spot} label={String(idx + 1)} onSelect={onSelectSpot} />
               {nextSpot && (
-                <div className="my-1.5 ml-3.5 sm:ml-4 pl-4 border-l-2 border-dashed border-[#1f7766]/30 py-0.5">
-                  <div className="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200/80 w-fit">
-                    {spot.travelMinutes !== null ? (
-                      <span>交通約 {spot.travelMinutes} 分鐘</span>
-                    ) : (
-                      <span>前往下一站</span>
-                    )}
-                    {directionsUrl && (
-                      <a
-                        href={directionsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center text-[#1f7766] hover:text-[#175d50] font-medium ml-1 underline"
-                      >
-                        <span>路線</span>
-                        <ExternalLink className="w-2.5 h-2.5 ml-0.5" />
-                      </a>
-                    )}
-                  </div>
-                </div>
+                <p className="ml-[13px] pl-6 py-1 border-l border-line-strong text-small text-muted">
+                  {spot.travelMinutes !== null ? `交通約 ${spot.travelMinutes} 分鐘` : '前往下一站'}
+                  <a
+                    href={directionsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-0.5 ml-2 text-ink underline underline-offset-4 hover:no-underline"
+                  >
+                    路線
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </p>
               )}
             </div>
           );
         })}
 
-        {day.spots.length + day.backups.length === 0 && (
-          <p className="py-4 text-center text-sm text-slate-400">這天還沒有行程</p>
-        )}
+        {day.spots.length + day.backups.length === 0 && <p className="py-4 text-body text-muted">這天還沒有行程</p>}
 
-        {day.backups.map((spot) => (
-          <div
-            key={spot.id}
-            onClick={() => onSelectSpot(spot.id)}
-            className="p-3 sm:p-3.5 rounded-lg border transition flex items-center justify-between cursor-pointer bg-orange-50/20 border-orange-200/80 hover:border-orange-400 hover:bg-orange-50/50"
-          >
-            <div className="flex items-center space-x-2.5 min-w-0 pr-2">
-              <div className="w-5 h-5 rounded-full flex items-center justify-center text-xs shrink-0 text-white bg-orange-500">
-                備
-              </div>
-              <h4 className="font-bold text-slate-900 text-sm truncate">{spot.name}</h4>
-            </div>
-            {timeSlot(spot) && (
-              <div className="flex items-center gap-1 text-sm text-slate-400 font-light shrink-0">
-                <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>{timeSlot(spot)}</span>
-              </div>
-            )}
+        {day.backups.length > 0 && (
+          <div className="mt-3 pt-2 border-t border-line">
+            {day.backups.map((spot) => (
+              <RouteRow key={spot.id} spot={spot} onSelect={onSelectSpot} />
+            ))}
           </div>
-        ))}
-      </div>
+        )}
+      </section>
 
-      {/* 2. 然後：下方圖台（MapLibre GL JS 支援轉向與傾斜） */}
-      <div id="itinerary-map-section" className="border-t border-slate-200 bg-slate-50 p-4 sm:p-5">
+      {/* 2. 然後：圖台（MapLibre GL JS 支援轉向與傾斜） */}
+      <div id="itinerary-map-section">
         {/* MapLibre Container (supports full screen mode) */}
         <div
           data-no-swipe="true"
           className={
             isFullscreen
-              ? 'fixed inset-0 z-[9999] w-full h-full bg-slate-100'
-              : 'relative w-full h-[360px] sm:h-[420px] rounded-lg border border-slate-200 overflow-hidden bg-slate-100 z-0'
+              ? 'fixed inset-0 z-[9999] w-full h-full bg-subtle'
+              : 'relative w-full h-[360px] sm:h-[480px] overflow-hidden bg-subtle z-0'
           }
         >
-          <div ref={mapContainerRef} className="w-full h-full" />
+          {/* 街道圖轉成灰階；衛星圖和照片一樣保留原色 */}
+          <div className={`w-full h-full ${basemapId === 'satellite' ? '' : '[&_.maplibregl-canvas]:grayscale'}`}>
+            <div ref={mapContainerRef} className="w-full h-full" />
+          </div>
 
           {/* Fullscreen center exit button only (全螢幕模式上方正中間「退出」按鈕) */}
           {isFullscreen && (
@@ -1140,7 +1097,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
               <button
                 type="button"
                 onClick={() => setIsFullscreen(false)}
-                className="px-6 py-2 rounded-full bg-slate-900/90 hover:bg-slate-900 text-white text-sm font-bold shadow-lg backdrop-blur-xs transition cursor-pointer flex items-center gap-1.5 active:scale-95 border border-white/20"
+                className="btn btn-primary"
                 title="退出全螢幕 (ESC)"
               >
                 <X className="w-4 h-4" />
@@ -1153,13 +1110,13 @@ export const GoogleMapsRouteMap = React.forwardRef<
           <div className="absolute top-2.5 right-2.5 z-[500] flex flex-col items-end gap-1.5">
             {/* 群組 1：[全螢幕] */}
             {!isFullscreen && (
-              <div className="flex flex-col bg-white rounded-lg shadow-md border border-slate-200/90 overflow-hidden">
+              <div className="flex flex-col bg-surface border border-line-strong overflow-hidden">
                 <button
                   type="button"
                   onClick={() => setIsFullscreen(true)}
                   title="全螢幕檢視"
                   aria-label="全螢幕檢視"
-                  className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-slate-700 hover:bg-slate-50 hover:text-[#1f7766] active:bg-slate-100 transition cursor-pointer"
+                  className="w-9 h-9 flex items-center justify-center text-ink hover:bg-subtle active:bg-line transition cursor-pointer"
                 >
                   <Expand className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
@@ -1167,14 +1124,14 @@ export const GoogleMapsRouteMap = React.forwardRef<
             )}
 
             {/* 群組 2：[+ / - / 全景置中] */}
-            <div className="flex flex-col bg-white rounded-lg shadow-md border border-slate-200/90 overflow-hidden divide-y divide-slate-100">
+            <div className="flex flex-col bg-surface border border-line-strong overflow-hidden divide-y divide-line">
               {/* 放大 (+) */}
               <button
                 type="button"
                 onClick={() => mapInstanceRef.current?.zoomIn({ duration: 200 })}
                 title="放大"
                 aria-label="放大"
-                className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-slate-700 hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 transition cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center text-ink hover:bg-subtle active:bg-line transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
@@ -1185,7 +1142,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
                 onClick={() => mapInstanceRef.current?.zoomOut({ duration: 200 })}
                 title="縮小"
                 aria-label="縮小"
-                className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-slate-700 hover:bg-slate-50 hover:text-slate-900 active:bg-slate-100 transition cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center text-ink hover:bg-subtle active:bg-line transition cursor-pointer"
               >
                 <Minus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
@@ -1199,14 +1156,14 @@ export const GoogleMapsRouteMap = React.forwardRef<
                 }}
                 title="全景置中"
                 aria-label="全景置中"
-                className="w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center text-slate-700 hover:bg-slate-50 hover:text-[#1f7766] active:bg-slate-100 transition cursor-pointer"
+                className="w-9 h-9 flex items-center justify-center text-ink hover:bg-subtle active:bg-line transition cursor-pointer"
               >
                 <Focus className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
             </div>
 
             {/* 群組 3：[圖層 / 羅盤 / 定位] */}
-            <div className="flex flex-col bg-white rounded-lg shadow-md border border-slate-200/90 divide-y divide-slate-100">
+            <div className="flex flex-col bg-surface border border-line-strong divide-y divide-line">
               {/* 圖層 (切換底圖) */}
               <div ref={basemapMenuRef} className="relative">
                 <button
@@ -1214,17 +1171,17 @@ export const GoogleMapsRouteMap = React.forwardRef<
                   onClick={() => setIsBasemapMenuOpen((prev) => !prev)}
                   title="切換底圖"
                   aria-label="切換底圖"
-                  className={`w-7 h-7 sm:w-8 sm:h-8 rounded-t-lg flex items-center justify-center transition cursor-pointer hover:bg-slate-50 active:bg-slate-100 ${
+                  className={`w-9 h-9 flex items-center justify-center transition cursor-pointer ${
                     isBasemapMenuOpen || basemapId !== 'standard'
-                      ? 'text-[#1f7766]'
-                      : 'text-slate-700 hover:text-[#1f7766]'
+                      ? 'bg-invert text-on-invert'
+                      : 'text-ink hover:bg-subtle active:bg-line'
                   }`}
                 >
                   <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 </button>
 
                 {isBasemapMenuOpen && (
-                  <div className="absolute right-full top-0 mr-2 w-36 bg-white rounded-lg shadow-lg border border-slate-200/95 p-1.5 space-y-1 z-[510]">
+                  <div className="absolute right-full top-0 mr-2 w-40 bg-surface border border-line-strong p-1.5 space-y-1 z-[510]">
                     {BASEMAP_OPTIONS.map((option) => {
                       const isActive = basemapId === option.id;
                       return (
@@ -1232,10 +1189,10 @@ export const GoogleMapsRouteMap = React.forwardRef<
                           key={option.id}
                           type="button"
                           onClick={() => handleSelectBasemap(option.id)}
-                          className={`w-full px-1.5 py-1 rounded-md text-left flex items-center gap-2 transition cursor-pointer hover:bg-slate-50 ${
+                          className={`w-full px-1.5 py-1 text-left flex items-center gap-2 transition cursor-pointer text-ink hover:bg-subtle ${
                             isActive
-                              ? 'text-[#1f7766] font-bold'
-                              : 'text-slate-700 font-medium'
+                              ? 'font-bold'
+                              : ''
                           }`}
                         >
                           <BasemapThumbnail
@@ -1257,10 +1214,10 @@ export const GoogleMapsRouteMap = React.forwardRef<
                 onClick={resetNorth}
                 title="重設正北朝上（支援雙指或右鍵拖曳旋轉地圖）"
                 aria-label="重設正北朝上"
-                className={`w-7 h-7 sm:w-8 sm:h-8 flex items-center justify-center transition cursor-pointer ${
+                className={`w-9 h-9 flex items-center justify-center transition cursor-pointer ${
                   isRotated
-                    ? 'text-[#1f7766] bg-[#1f7766]/10 hover:bg-[#1f7766]/15'
-                    : 'text-slate-700 hover:bg-slate-50 hover:text-[#1f7766] active:bg-slate-100'
+                    ? 'bg-invert text-on-invert'
+                    : 'text-ink hover:bg-subtle active:bg-line'
                 }`}
               >
                 <Compass
@@ -1275,14 +1232,14 @@ export const GoogleMapsRouteMap = React.forwardRef<
                 onClick={locateUser}
                 title="目前位置"
                 aria-label="目前位置"
-                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-b-lg flex items-center justify-center transition cursor-pointer ${
+                className={`w-9 h-9 flex items-center justify-center transition cursor-pointer ${
                   isLocating
-                    ? 'text-[#1f7766] bg-[#1f7766]/10 animate-pulse'
-                    : 'text-slate-700 hover:bg-slate-50 hover:text-[#1f7766] active:bg-slate-100'
+                    ? 'bg-invert text-on-invert animate-pulse'
+                    : 'text-ink hover:bg-subtle active:bg-line'
                 }`}
               >
                 {isLocating ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1f7766]" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
                   <Navigation className="w-3.5 h-3.5" />
                 )}
@@ -1292,7 +1249,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
 
           {/* Location notice toast if any */}
           {locationNotice && (
-            <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-[500] px-3 py-1 rounded-full bg-slate-900/85 text-white text-[11px] shadow-md backdrop-blur-xs pointer-events-none transition">
+            <div className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-[500] px-3 py-1 rounded-button bg-invert text-on-invert text-small pointer-events-none transition">
               {locationNotice}
             </div>
           )}

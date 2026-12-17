@@ -63,22 +63,22 @@ export default function App() {
 
   if (!data) {
     return (
-      <main className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-5 text-slate-600">
+      <main className="min-h-screen bg-page font-body text-body flex flex-col items-center justify-center gap-4 p-5 text-ink">
         {app.error ? (
           <>
-            <p role="alert">{app.error}</p>
+            <p role="alert" className="alert-text">{app.error}</p>
             <div className="flex gap-2">
-              <button type="button" onClick={app.reload} className="px-5 py-2 rounded-lg bg-[#1f7766] text-white font-bold cursor-pointer">
+              <button type="button" onClick={app.reload} className="btn btn-primary">
                 再試一次
               </button>
-              <button type="button" onClick={leave} className="px-5 py-2 rounded-lg hover:bg-slate-100 font-semibold cursor-pointer">
+              <button type="button" onClick={leave} className="btn btn-text">
                 {app.isOwner ? '所有旅行' : '離開'}
               </button>
             </div>
           </>
         ) : (
           <>
-            <RefreshCw className="w-6 h-6 animate-spin text-[#1f7766]" />
+            <RefreshCw className="w-6 h-6 animate-spin text-ink" />
             <p>正在讀取行程…</p>
           </>
         )}
@@ -100,12 +100,12 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
   const links = data.links.filter((link) => /^https?:\/\//i.test(link.url));
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900 selection:bg-[#1f7766] selection:text-white">
+    <div className="min-h-screen bg-page flex flex-col font-body text-ink selection:bg-invert selection:text-on-invert">
       <Header currentTab={currentTab} onSelectTab={setCurrentTab} data={data} isOwner={app.isOwner} onLeave={onLeave} />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         {app.error && (
-          <p role="alert" className="mb-4 px-4 py-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-800">
+          <p role="alert" className="alert-text mb-6">
             {app.error}。目前顯示的是上次讀到的資料。
           </p>
         )}
@@ -147,7 +147,7 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
 
       {createPortal(
           <div className="fixed bottom-6 right-6 z-[990] flex flex-col items-center gap-[12px] pointer-events-auto">
-            {/* 回到圖台按鈕 (位於 totop 上方，樣式比照淺綠色按鈕，使用 Map icon) */}
+            {/* 回到圖台按鈕 (位於 totop 上方，使用 Map icon) */}
             <button
               id="scroll-to-map-btn"
               type="button"
@@ -169,7 +169,7 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
                   scrollToMap();
                 }
               }}
-              className="w-12 h-12 rounded-full bg-[#e8f1ef] text-[#1f7766] border border-[#c5e1dc] shadow-xl flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+              className="w-12 h-12 rounded-button bg-surface text-ink border border-line-strong flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
               title="回到圖台"
               aria-label="回到圖台"
             >
@@ -181,29 +181,29 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
               id="back-to-top-btn"
               type="button"
               onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="w-12 h-12 rounded-full bg-slate-900 hover:bg-black active:scale-95 text-white border-2 border-white/20 shadow-2xl flex items-center justify-center transition-all cursor-pointer"
+              className="w-12 h-12 rounded-button bg-invert hover:bg-invert-hover active:scale-95 text-on-invert border border-page flex items-center justify-center transition-all cursor-pointer"
               title="回到上方"
               aria-label="回到上方"
             >
-              <ArrowUp className="w-6 h-6 text-white stroke-[2.5]" />
+              <ArrowUp className="w-6 h-6 stroke-[2.5]" />
             </button>
           </div>,
         document.body
       )}
 
       {links.length > 0 && (
-        <footer className="bg-white border-t border-slate-200 py-3.5 mt-6 text-sm">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-slate-700">
+        <footer className="bg-page border-t border-line py-3.5 mt-6 text-small">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-ink">
             {links.map((link) => (
               <a
                 key={link.id}
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[#1f7766] transition flex items-center"
+                className="hover:underline underline-offset-4 flex items-center"
               >
                 <span>{link.title}</span>
-                <ExternalLink className="w-3.5 h-3.5 ml-1 text-slate-400" />
+                <ExternalLink className="w-3.5 h-3.5 ml-1 text-muted" />
               </a>
             ))}
           </div>

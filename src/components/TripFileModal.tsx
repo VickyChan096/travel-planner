@@ -11,23 +11,21 @@ interface TripFileModalProps {
   onImport: (content: TripImport) => Promise<void>;
 }
 
-const SECONDARY_BUTTON =
-  'flex-1 px-4 py-2.5 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap';
-const PRIMARY_BUTTON =
-  'px-5 py-2.5 rounded-lg bg-[#1f7766] hover:bg-[#175d50] text-white text-sm font-bold transition cursor-pointer disabled:opacity-50 flex items-center justify-center gap-1.5';
+const SECONDARY_BUTTON = 'btn btn-secondary flex-1';
+const PRIMARY_BUTTON = 'btn btn-primary';
 
-const ChangeList: React.FC<{ label: string; tone: string; lines: ChangeLine[] }> = ({ label, tone, lines }) =>
+const ChangeList: React.FC<{ label: string; lines: ChangeLine[] }> = ({ label, lines }) =>
   lines.length > 0 ? (
     <section>
-      <h4 className={`text-sm font-bold mb-1.5 ${tone}`}>
+      <h4 className="text-body font-bold mb-1.5">
         {label} {lines.length} 項
       </h4>
-      <ul className="max-h-56 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100">
+      <ul className="max-h-56 overflow-y-auto border-y border-line-strong divide-y divide-line">
         {lines.map(({ title, details }, index) => (
-          <li key={index} className="px-3 py-2 text-sm break-words">
-            <span className="font-medium text-slate-800">{title}</span>
+          <li key={index} className="py-2.5 text-body break-words">
+            <span className="font-medium">{title}</span>
             {details.map((detail) => (
-              <span key={detail} className="block text-slate-500">
+              <span key={detail} className="block text-small text-muted">
                 {detail}
               </span>
             ))}
@@ -97,29 +95,29 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
     return (
       <Modal title="確認要套用的修改" maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose}>
         <div className="space-y-4">
-          {!hasChanges && !diff.removed.length && <p className="text-sm text-slate-600">內容和目前的行程相同，沒有需要套用的修改。</p>}
-          <ChangeList label="新增" tone="text-[#1f7766]" lines={diff.added} />
-          <ChangeList label="修改" tone="text-blue-700" lines={diff.updated} />
-          <ChangeList label="檔案裡沒有的" tone="text-red-600" lines={diff.removed} />
+          {!hasChanges && !diff.removed.length && <p className="text-body">內容和目前的行程相同，沒有需要套用的修改。</p>}
+          <ChangeList label="新增" lines={diff.added} />
+          <ChangeList label="修改" lines={diff.updated} />
+          <ChangeList label="檔案裡沒有的" lines={diff.removed} />
           {diff.removed.length > 0 && (
-            <label className="flex items-start gap-2.5 text-sm text-slate-700 cursor-pointer">
+            <label className="flex items-start gap-2.5 text-body cursor-pointer">
               <input
                 type="checkbox"
                 checked={shouldRemove}
                 onChange={(e) => setShouldRemove(e.target.checked)}
-                className="w-5 h-5 accent-red-600 shrink-0"
+                className="w-5 h-5 accent-invert shrink-0 mt-1"
               />
               <span>
-                <span className="font-semibold">從行程刪除這 {diff.removed.length} 項</span>
-                <span className="block text-slate-500">不勾選就會保留。AI 有時會漏掉內容，請先看過再勾。</span>
+                <span className="font-bold">從行程刪除這 {diff.removed.length} 項</span>
+                <span className="block text-small text-muted">不勾選就會保留。AI 有時會漏掉內容，請先看過再勾。</span>
               </span>
             </label>
           )}
           {file.ignored.length > 0 && (
-            <p className="text-sm text-amber-700">看不懂這些欄位，不會套用：{file.ignored.join('、')}</p>
+            <p className="alert-text">看不懂這些欄位，不會套用：{file.ignored.join('、')}</p>
           )}
           {saveError && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="alert-text">
               {saveError}
             </p>
           )}
@@ -128,7 +126,7 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
               type="button"
               disabled={isBusy}
               onClick={() => setFile(null)}
-              className="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer disabled:opacity-50"
+              className="btn btn-secondary"
             >
               返回
             </button>
@@ -151,13 +149,13 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
     <Modal title={data ? '用 AI 或檔案調整行程' : '用 AI 或檔案新增旅行'} maxWidth="max-w-lg" isBusy={false} onClose={onClose}>
       <div className="space-y-5">
         <section className="space-y-2.5">
-          <h4 className="text-sm font-bold text-slate-900">1. {data ? '取得目前的行程' : '取得空白範本'}</h4>
-          <p className="text-sm text-slate-500">
+          <h4 className="text-body font-bold">1. {data ? '取得目前的行程' : '取得空白範本'}</h4>
+          <p className="text-small text-muted">
             貼給 Gemini、ChatGPT 等 AI，再說你想怎麼{data ? '改' : '玩'}。也可以下載後自己編輯。
           </p>
           <div className="flex gap-2">
             <button type="button" onClick={copy} className={SECONDARY_BUTTON}>
-              {isCopied ? <Check className="w-4 h-4 text-[#1f7766]" /> : <Copy className="w-4 h-4" />}
+              {isCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               {isCopied ? '已複製' : '複製內容'}
             </button>
             <button type="button" onClick={download} className={SECONDARY_BUTTON}>
@@ -166,7 +164,7 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
             </button>
           </div>
           {data && (
-            <p className="text-sm text-slate-500">
+            <p className="text-small text-muted">
               只包含行程和交通票券，不含記帳和清單。說明裡的訂位號碼、姓名會一起給 AI，不想提供請先刪掉。
             </p>
           )}
@@ -179,17 +177,17 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
             check(text);
           }}
         >
-          <h4 className="text-sm font-bold text-slate-900">2. 貼回改好的內容</h4>
+          <h4 className="text-body font-bold">2. 貼回改好的內容</h4>
           <textarea
             aria-label="改好的內容"
             rows={6}
             placeholder="貼上 AI 的回覆，或選擇檔案"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className={`${FIELD_CLASS} font-mono`}
+            className={`${FIELD_CLASS} font-mono font-normal`}
           />
           {inputError && (
-            <p role="alert" className="text-sm text-red-600 whitespace-pre-line">
+            <p role="alert" className="alert-text whitespace-pre-line">
               {inputError}
             </p>
           )}
@@ -216,7 +214,7 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
               check(content);
             }}
           />
-          <p className="text-sm text-slate-500">存檔前會先列出差異讓你確認。</p>
+          <p className="text-small text-muted">存檔前會先列出差異讓你確認。</p>
         </form>
       </div>
     </Modal>
