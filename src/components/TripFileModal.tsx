@@ -184,7 +184,7 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
             placeholder="貼上 AI 的回覆，或選擇檔案"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className={`${FIELD_CLASS} font-mono font-normal`}
+            className={`${FIELD_CLASS} font-normal`}
           />
           {inputError && (
             <p role="alert" className="alert-text whitespace-pre-line">

@@ -40,17 +40,17 @@
   --accent-red: #d42c0c;
   --on-accent-red: #ffffff;
 
-  /* 字體 */
-  --type-display: 'Noto Serif TC', 'PMingLiU', serif; /* 大標、地點名稱、大數字 */
-  --type-body: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; /* 內文、按鈕、表單 */
-  --type-note: 'LXGW WenKai TC', 'DFKai-SB', cursive; /* 手寫筆記，只用在旅伴寫的話 */
+  /* 字體：全站都用黑體，靠粗細和字級區分。三個名稱保留，之後想讓某一類換字體時只改這裡 */
+  --type-body: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; /* 內文、按鈕、表單 */
+  --type-display: var(--type-body); /* 大標、地點名稱、大數字 */
+  --type-note: var(--type-body); /* 旅伴寫的話 */
 
   /* 字級（手機版的大數字和大標在下方另訂），最小 14px。用 px 是因為 index.css 把 1rem 設成 14px */
   --size-figure: 130px; /* 第幾天的大數字 */
   --size-title: 36px; /* 頁面大標 */
   --size-section: 30px; /* 章節標題 */
   --size-place: 26px; /* 地點名稱 */
-  --size-note: 20px; /* 手寫筆記、時間 */
+  --size-note: 20px; /* 旅伴寫的話、時間 */
   --size-body: 16px; /* 內文、按鈕、輸入框 */
   --size-small: 14px; /* 日期、欄位名稱、提示 */
 

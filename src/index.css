@@ -10,6 +10,7 @@
 
 /* User requirement: Minimum font size 14px */
 html, body {
+  font-family: var(--type-body);
   font-size: 14px;
   line-height: 1.5;
   color: #1e293b;
@@ -172,6 +173,11 @@ select {
 
 .dialog-modal-card {
   scrollbar-gutter: stable;
+}
+
+/* 地圖的彈出卡片和出處預設是 Helvetica，改成和全站一樣 */
+.maplibregl-map {
+  font-family: var(--type-body) !important;
 }
 
 /* MapLibre popup card padding, seamless tip & close button */
