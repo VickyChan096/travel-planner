@@ -1,0 +1,67 @@
+/* 開場畫面。顏色與字體來自 tokens.css，一般排版用 Tailwind，這裡只放 Tailwind 不好寫的部分。 */
+.start-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 995; /* 蓋住行程頁的浮動按鈕，但在彈出視窗下面 */
+  overflow: hidden;
+}
+[data-theme='night'] { color-scheme: dark; } /* 日期選擇器等瀏覽器內建元件 */
+.start-screen.is-leaving { opacity: 0; transition: opacity 0.5s; } /* 時間要和 App.tsx 的 FADE_MS 一致 */
+.start-screen :focus-visible:not(input) { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* 手機：面板在下半頁，用一條粗線和地球分開 */
+.start-panel {
+  position: absolute; z-index: 10; left: 0; right: 0; bottom: 0; max-height: 64dvh; overflow-y: auto;
+  padding: 20px; transition: opacity 0.35s, translate 0.35s;
+}
+.start-panel[inert] { opacity: 0; translate: 0 24px; }
+
+/* 電腦：文字直接排在頁面上，地球在右側 */
+@media (min-width: 800px) {
+  .start-panel {
+    left: 64px; right: auto; top: 50%; bottom: auto; width: 440px; max-height: calc(100dvh - 48px); padding: 24px 6px;
+    transform: translateY(-50%);
+  }
+}
+
+/* maplibre 會把容器設成 relative，這裡要蓋過去 */
+.start-screen .globe { position: absolute; inset: 0; }
+
+.globe-pin {
+  width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 2px solid var(--page); transition: opacity 0.2s;
+}
+.globe-pin span {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap; padding: 0 8px;
+  background: var(--invert); color: var(--on-invert); font: 700 var(--size-small)/1.7 var(--type-body);
+}
+
+/* 地圖出處要看得到，移到左上角避開面板 */
+.start-screen .globe .maplibregl-ctrl-bottom-right { inset: 12px auto auto 12px; }
+.start-screen .globe .maplibregl-ctrl-attrib {
+  margin: 0; max-width: calc(100vw - 196px); background: var(--page); color: var(--ink); border-radius: 0;
+}
+.start-screen .globe .maplibregl-ctrl-attrib a { color: inherit; }
+.start-screen[data-theme='night'] .globe .maplibregl-ctrl-attrib-button { filter: invert(1); }
+
+/* 星空只在夜間出現 */
+.stars { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; }
+[data-theme='night'] > .stars { opacity: 1; }
+.stars::before, .stars::after { content: ''; position: absolute; inset: 0; }
+.stars::before {
+  background-image:
+    radial-gradient(1px 1px at 23px 41px, #fff, transparent), radial-gradient(1px 1px at 97px 130px, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 171px 67px, #fff, transparent), radial-gradient(1px 1px at 140px 199px, #fff, transparent);
+  background-size: 211px 223px;
+  opacity: 0.5;
+}
+.stars::after {
+  background-image:
+    radial-gradient(1.5px 1.5px at 61px 211px, #fff, transparent), radial-gradient(2px 2px at 259px 83px, #fff, transparent),
+    radial-gradient(1px 1px at 307px 301px, #fff, transparent);
+  background-size: 347px 367px;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-panel, .stars, .start-screen.is-leaving { transition: none; }
+}

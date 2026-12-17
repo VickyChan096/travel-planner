@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { destinationOf } from './data/destination';
 import { isScriptUrl, TripData } from './data/tripApi';
 import { useTrips } from './data/useTrips';
 import { ChecklistView } from './components/ChecklistView';
@@ -7,9 +8,12 @@ import { ConnectScreen } from './components/ConnectScreen';
 import { ExpenseTracker } from './components/ExpenseTracker';
 import { Header } from './components/Header';
 import { ItineraryView } from './components/ItineraryView';
+import { StartScreen } from './components/StartScreen';
 import { TripListScreen } from './components/TripListScreen';
 import { NavigationTab } from './types';
 import { ArrowUp, ExternalLink, Map, RefreshCw } from 'lucide-react';
+
+const FADE_MS = 500; // 抵達後淡出地球的時間，要和 globe.css 一致
 
 /** 邀請連結的格式是 #trip=腳本網址，不含邀請碼。 */
 function readInvitedUrl(): string {
@@ -27,8 +31,55 @@ export default function App() {
     document.title = title || '旅行規劃';
   }, [title]);
 
-  if (!connection || (invitedUrl && invitedUrl !== connection.url)) {
-    return (
+  const needsConnection = !connection || Boolean(invitedUrl && invitedUrl !== connection.url);
+  const tripId = needsConnection ? null : app.tripId;
+
+  // 已經抵達的旅行。重新打開 App 時直接進行程，不重播飛行動畫
+  const [arrivedId, setArrivedId] = useState(tripId);
+  const [isFadingOut, setIsFadingOut] = useState(false);
+  useEffect(() => {
+    if (!tripId) setArrivedId(null);
+  }, [tripId]);
+  const hasArrived = Boolean(tripId) && arrivedId === tripId;
+
+  const arrive = () => {
+    setArrivedId(tripId);
+    setIsFadingOut(true);
+    setTimeout(() => setIsFadingOut(false), FADE_MS);
+  };
+
+  // 讀過的旅行才知道座標，標在地球上；出發後只留這一趟
+  const pins = useMemo(
+    () =>
+      app.trips.flatMap((trip) => {
+        const details = app.details[trip.id];
+        if (!details || trip.archived || needsConnection || (tripId && tripId !== trip.id)) return [];
+        const { point, isKnown } = destinationOf(details.spots);
+        return isKnown ? [{ id: trip.id, point, label: trip.destination || trip.name }] : [];
+      }),
+    [app.trips, app.details, tripId, needsConnection]
+  );
+  const destination = useMemo(() => (tripId && data ? destinationOf(data.spots) : null), [tripId, data]);
+
+  const leave = () => (app.isOwner ? app.openTrip(null) : app.disconnect());
+
+  const loadError = app.error && (
+    <div className="space-y-5">
+      <p role="alert" className="alert-text">{app.error}</p>
+      <div className="flex gap-2">
+        <button type="button" onClick={app.reload} className="btn btn-primary">
+          再試一次
+        </button>
+        <button type="button" onClick={leave} className="btn btn-text">
+          {app.isOwner ? '所有旅行' : '離開'}
+        </button>
+      </div>
+    </div>
+  );
+
+  let panel: React.ReactNode = null;
+  if (!connection || needsConnection) {
+    panel = (
       <ConnectScreen
         key={app.error}
         invitedUrl={invitedUrl}
@@ -40,10 +91,11 @@ export default function App() {
         }}
       />
     );
-  }
-
-  if (!app.tripId) {
-    return (
+  } else if (tripId && !data && app.error) {
+    panel = loadError;
+  } else if (app.isOwner) {
+    // 起飛後仍保留清單，讓面板淡出時不會突然變空
+    panel = (
       <TripListScreen
         trips={app.trips}
         scriptUrl={connection.url}
@@ -59,34 +111,42 @@ export default function App() {
     );
   }
 
-  const leave = () => (app.isOwner ? app.openTrip(null) : app.disconnect());
-
-  if (!data) {
-    return (
-      <main className="min-h-screen bg-page font-body text-body flex flex-col items-center justify-center gap-4 p-5 text-ink">
-        {app.error ? (
-          <>
-            <p role="alert" className="alert-text">{app.error}</p>
-            <div className="flex gap-2">
-              <button type="button" onClick={app.reload} className="btn btn-primary">
-                再試一次
-              </button>
-              <button type="button" onClick={leave} className="btn btn-text">
-                {app.isOwner ? '所有旅行' : '離開'}
-              </button>
-            </div>
-          </>
+  return (
+    <>
+      {hasArrived &&
+        (data ? (
+          <TripScreen key={data.trip.id} data={data} app={app} onLeave={leave} />
         ) : (
-          <>
-            <RefreshCw className="w-6 h-6 animate-spin text-ink" />
-            <p>正在讀取行程…</p>
-          </>
-        )}
-      </main>
-    );
-  }
+          <main className="min-h-screen bg-page font-body text-body flex flex-col items-center justify-center gap-4 p-5 text-ink">
+            {loadError || (
+              <>
+                <RefreshCw className="w-6 h-6 animate-spin text-ink" />
+                <p>正在讀取行程…</p>
+              </>
+            )}
+          </main>
+        ))}
 
-  return <TripScreen key={data.trip.id} data={data} app={app} onLeave={leave} />;
+      {(!hasArrived || isFadingOut) && (
+        <StartScreen
+          isPanelOpen={!tripId || (!data && Boolean(app.error))}
+          pins={pins}
+          destination={destination}
+          message={
+            !data || !destination
+              ? '正在讀取行程…'
+              : destination.isKnown
+                ? `前往${data.trip.destination || data.trip.name}`
+                : '還沒有地點，先到台灣'
+          }
+          isFadingOut={hasArrived}
+          onArrive={arrive}
+        >
+          {panel}
+        </StartScreen>
+      )}
+    </>
+  );
 }
 
 interface TripScreenProps {

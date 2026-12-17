@@ -336,6 +336,7 @@ export function useTrips() {
     isOwner: store.role === 'owner',
     trips: store.trips,
     tripId: store.tripId,
+    details: store.details, // 讀過的旅行
     data,
     savingCount,
     toggleDone,

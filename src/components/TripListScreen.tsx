@@ -20,6 +20,7 @@ interface TripListScreenProps {
   onDisconnect: () => void;
 }
 
+/** 開場面板的第二步：選一趟旅行出發。 */
 export const TripListScreen: React.FC<TripListScreenProps> = ({
   trips,
   scriptUrl,
@@ -36,6 +37,7 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
   const [deleting, setDeleting] = useState<Trip | null>(null);
   const [editing, setEditing] = useState<Trip | 'new' | null>(null);
   const [isFileOpen, setIsFileOpen] = useState(false);
+  const linkClass = 'min-h-[44px] flex items-center gap-1.5 text-small underline-offset-4 hover:underline cursor-pointer';
   const visibleTrips = trips.filter((trip) => !trip.archived);
 
   const copyInvite = async (trip: Trip) => {
@@ -47,105 +49,75 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-4">
-        <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold">我的旅行</h1>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onReload}
-              disabled={isLoading}
-              className="w-9 h-9 rounded-full flex items-center justify-center text-slate-400 hover:text-[#1f7766] hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
-              title="重新載入"
-              aria-label="重新載入"
-            >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-[#1f7766]' : ''}`} />
-            </button>
-            <button
-              type="button"
-              onClick={onDisconnect}
-              className="h-9 px-3 rounded-lg flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-              中斷連接
-            </button>
-          </div>
-        </div>
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="font-display text-title font-black text-balance">選一趟旅行出發</h1>
+        <button
+          type="button"
+          onClick={onReload}
+          disabled={isLoading}
+          className="w-11 h-11 rounded-button flex items-center justify-center shrink-0 hover:bg-subtle cursor-pointer disabled:cursor-default"
+          title="重新載入"
+          aria-label="重新載入"
+        >
+          <RefreshCw className={`w-5 h-5 ${isLoading ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
 
-        {error && (
-          <p role="alert" className="text-sm text-red-600">
-            {error}
-          </p>
-        )}
+      {error && (
+        <p role="alert" className="alert-text mt-3">
+          {error}
+        </p>
+      )}
 
+      <ul className="mt-3 divide-y divide-line">
         {visibleTrips.map((trip) => (
-          <div key={trip.id} className="bg-white border border-slate-200 hover:border-slate-300 rounded-lg transition">
-            <button
-              type="button"
-              onClick={() => onOpen(trip.id)}
-              className="w-full p-4 flex items-center gap-3 text-left cursor-pointer"
-            >
+          <li key={trip.id} className="pt-4 pb-1">
+            <button type="button" onClick={() => onOpen(trip.id)} className="group w-full flex items-center gap-3 text-left cursor-pointer">
               <TripCover trip={trip} />
               <span className="flex-1 min-w-0">
-                <span className="block text-base font-bold truncate">{trip.name}</span>
-                <span className="block text-sm text-slate-500 truncate">
+                <span className="block font-display text-note leading-snug font-black truncate group-hover:underline underline-offset-4 decoration-[3px]">
+                  {trip.name}
+                </span>
+                <span className="block text-small text-muted truncate">
                   {[tripDates(trip), trip.destination, trip.members.join('、')].filter(Boolean).join('・')}
                 </span>
-                <span className="block text-sm text-slate-500">花費 {formatMoney(trip.spent, trip.homeCurrency)}</span>
+                <span className="block text-small text-muted">花費 {formatMoney(trip.spent, trip.homeCurrency)}</span>
               </span>
-              <ChevronRight className="w-5 h-5 text-slate-400 shrink-0" />
+              <ChevronRight className="w-5 h-5 shrink-0" />
             </button>
-            <div className="flex border-t border-slate-100">
-            <button
-              type="button"
-              onClick={() => copyInvite(trip)}
-              className="flex-1 px-4 py-2.5 flex items-center justify-center gap-1.5 text-sm font-medium text-[#1f7766] hover:bg-slate-50 transition cursor-pointer"
-            >
-              {copiedId === trip.id ? <Check className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
-              {copiedId === trip.id ? '已複製，貼給旅伴就可以了' : '複製邀請訊息'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setEditing(trip)}
-              className="px-4 py-2.5 border-l border-slate-100 flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-              aria-label={`編輯${trip.name}`}
-            >
-              <Edit3 className="w-4 h-4" />
-              編輯
-            </button>
-            <button
-              type="button"
-              onClick={() => setDeleting(trip)}
-              className="px-4 py-2.5 border-l border-slate-100 flex items-center gap-1.5 text-sm text-slate-500 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
-              aria-label={`刪除${trip.name}`}
-            >
-              <Trash2 className="w-4 h-4" />
-              刪除
-            </button>
+            <div className="flex items-center gap-5">
+              <button type="button" onClick={() => copyInvite(trip)} className={`${linkClass} mr-auto`}>
+                {copiedId === trip.id ? <Check className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
+                {copiedId === trip.id ? '已複製，貼給旅伴吧' : '複製邀請訊息'}
+              </button>
+              <button type="button" onClick={() => setEditing(trip)} className={linkClass} aria-label={`編輯${trip.name}`}>
+                <Edit3 className="w-4 h-4" />
+                編輯
+              </button>
+              <button type="button" onClick={() => setDeleting(trip)} className={linkClass} aria-label={`刪除${trip.name}`}>
+                <Trash2 className="w-4 h-4" />
+                刪除
+              </button>
             </div>
-          </div>
+          </li>
         ))}
+      </ul>
 
-        {visibleTrips.length === 0 && (
-          <p className="text-center text-sm text-slate-400 py-2">{isLoading ? '讀取中…' : '還沒有旅行，先新增一趟吧'}</p>
-        )}
+      {visibleTrips.length === 0 && <p className="py-4 text-muted">{isLoading ? '讀取中…' : '還沒有旅行，先新增一趟吧'}</p>}
 
-        <button
-          type="button"
-          onClick={() => setEditing('new')}
-          className="w-full flex items-center justify-center py-3.5 px-4 rounded-lg bg-[#1f7766] hover:bg-[#175d50] text-white text-base font-bold transition cursor-pointer"
-        >
-          <Plus className="w-5 h-5 mr-1.5" />
+      <div className="mt-4 space-y-2.5">
+        <button type="button" onClick={() => setEditing('new')} className="btn btn-primary w-full">
+          <Plus className="w-5 h-5" />
           新增旅行
         </button>
-        <button
-          type="button"
-          onClick={() => setIsFileOpen(true)}
-          className="w-full flex items-center justify-center py-3 px-4 rounded-lg border border-[#1f7766] text-[#1f7766] hover:bg-[#1f7766]/5 text-base font-bold transition cursor-pointer"
-        >
-          <FileText className="w-5 h-5 mr-1.5" />
+        <button type="button" onClick={() => setIsFileOpen(true)} className="btn btn-secondary w-full">
+          <FileText className="w-5 h-5" />
           用 AI 或檔案新增旅行
+        </button>
+        <button type="button" onClick={onDisconnect} className={`${linkClass} mx-auto`}>
+          <LogOut className="w-4 h-4" />
+          中斷連接
         </button>
       </div>
 
@@ -162,7 +134,14 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
 
       {isFileOpen && (
         <Suspense fallback={null}>
-          <TripFileModal canEditTrip onClose={() => setIsFileOpen(false)} onImport={onImport} />
+          <TripFileModal
+            canEditTrip
+            onClose={() => setIsFileOpen(false)}
+            onImport={async (content) => {
+              await onImport(content);
+              setIsFileOpen(false);
+            }}
+          />
         </Suspense>
       )}
 
@@ -179,6 +158,6 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
           }}
         />
       )}
-    </main>
+    </>
   );
 };

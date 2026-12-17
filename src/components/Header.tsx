@@ -55,7 +55,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, data, i
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-3 h-[72px] sm:h-20">
           <div className="flex items-center gap-3 min-w-0">
-            <TripCover trip={trip} tone="bg-invert text-on-invert" />
+            <TripCover trip={trip} />
             <div className="min-w-0">
               <h1 className="font-display text-note font-black leading-tight truncate">{trip.name}</h1>
               <p className="text-small text-muted truncate">

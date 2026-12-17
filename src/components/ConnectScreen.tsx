@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { Connection, isScriptUrl } from '../data/tripApi';
-import { Compass, RefreshCw } from 'lucide-react';
-
-const INPUT_CLASS =
-  'w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#1f7766] outline-none';
+import { Field, FIELD_CLASS } from './Modals';
+import { RefreshCw } from 'lucide-react';
 
 interface ConnectScreenProps {
   invitedUrl: string; // 從邀請連結打開時，只需要再輸入邀請碼
@@ -11,6 +9,7 @@ interface ConnectScreenProps {
   onConnect: (connection: Connection) => Promise<void>;
 }
 
+/** 開場面板的第一步：連接試算表，或輸入邀請碼。 */
 export const ConnectScreen: React.FC<ConnectScreenProps> = ({ invitedUrl, notice, onConnect }) => {
   const [url, setUrl] = useState(invitedUrl);
   const [passcode, setPasscode] = useState('');
@@ -20,7 +19,7 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ invitedUrl, notice
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isScriptUrl(url.trim())) {
-      setError('腳本網址應該以 https://script.google.com/ 開頭、以 /exec 結尾');
+      setError('網頁應用程式網址應該以 https://script.google.com/ 開頭、以 /exec 結尾');
       return;
     }
     setIsBusy(true);
@@ -34,63 +33,48 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ invitedUrl, notice
   };
 
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-5 text-slate-900">
-      <form onSubmit={handleSubmit} className="bg-white border border-slate-200 rounded-lg p-6 w-full max-w-md space-y-4">
-        <div className="flex items-center space-x-3">
-          <div className="w-11 h-11 rounded-full bg-[#1f7766] text-white flex items-center justify-center shrink-0">
-            <Compass className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold">{invitedUrl ? '加入旅行' : '連接你的旅行'}</h1>
-            <p className="text-sm text-slate-500">
-              {invitedUrl ? '輸入旅伴給你的邀請碼' : '行程和記帳都存在你自己的 Google 試算表'}
-            </p>
-          </div>
-        </div>
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <div>
+        <h1 className="font-display text-title font-black text-balance">{invitedUrl ? '加入旅行' : '下一站，去哪裡？'}</h1>
+        <p className="mt-1 text-muted">{invitedUrl ? '輸入旅伴給你的邀請碼' : '行程和記帳都存在你自己的 Google 試算表'}</p>
+      </div>
 
-        {!invitedUrl && (
-          <label className="block">
-            <span className="block text-sm font-semibold text-slate-700 mb-1">腳本網址</span>
-            <input
-              type="url"
-              required
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://script.google.com/macros/s/…/exec"
-              className={INPUT_CLASS}
-            />
-          </label>
-        )}
-
-        <label className="block">
-          <span className="block text-sm font-semibold text-slate-700 mb-1">{invitedUrl ? '邀請碼' : '通行碼或邀請碼'}</span>
+      {!invitedUrl && (
+        <Field label="網頁應用程式網址">
           <input
-            type="text"
+            type="url"
             required
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            value={passcode}
-            onChange={(e) => setPasscode(e.target.value)}
-            className={`${INPUT_CLASS} font-mono`}
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://script.google.com/macros/s/…/exec"
+            className={FIELD_CLASS}
           />
-        </label>
+        </Field>
+      )}
 
-        {error && (
-          <p role="alert" className="text-sm text-red-600">
-            {error}
-          </p>
-        )}
+      <Field label={invitedUrl ? '邀請碼' : '通行碼或邀請碼'}>
+        <input
+          type="text"
+          required
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          value={passcode}
+          onChange={(e) => setPasscode(e.target.value)}
+          className={FIELD_CLASS}
+        />
+      </Field>
 
-        <button
-          type="submit"
-          disabled={isBusy}
-          className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-[#1f7766] hover:bg-[#175d50] text-white text-base font-bold transition cursor-pointer disabled:opacity-60"
-        >
-          {isBusy && <RefreshCw className="w-4 h-4 animate-spin" />}
-          {isBusy ? '連接中…' : '開始使用'}
-        </button>
-      </form>
-    </main>
+      {error && (
+        <p role="alert" className="alert-text">
+          {error}
+        </p>
+      )}
+
+      <button type="submit" disabled={isBusy} className="btn btn-primary w-full">
+        {isBusy && <RefreshCw className="w-4 h-4 animate-spin" />}
+        {isBusy ? '連接中…' : '開始使用'}
+      </button>
+    </form>
   );
 };
