@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { destinationOf } from './data/destination';
-import { isScriptUrl, TripData } from './data/tripApi';
+import { isSameCode, readInvite, TripData } from './data/tripApi';
 import { useTrips } from './data/useTrips';
 import { ChecklistView } from './components/ChecklistView';
 import { ConnectScreen } from './components/ConnectScreen';
 import { ExpenseTracker } from './components/ExpenseTracker';
 import { Header } from './components/Header';
 import { ItineraryView } from './components/ItineraryView';
+import { LeaveModal } from './components/Modals';
 import { StartScreen } from './components/StartScreen';
 import { TripListScreen } from './components/TripListScreen';
 import { NavigationTab } from './types';
@@ -15,23 +16,31 @@ import { ArrowUp, ExternalLink, Map, RefreshCw } from 'lucide-react';
 
 const FADE_MS = 500; // 抵達後淡出地球的時間，要和 globe.css 一致
 
-/** 邀請連結的格式是 #trip=腳本網址，不含邀請碼。 */
-function readInvitedUrl(): string {
-  const url = new URLSearchParams(location.hash.slice(1)).get('trip') || '';
-  return isScriptUrl(url) ? url : '';
-}
-
 export default function App() {
   const app = useTrips();
   const { connection, data } = app;
-  const [invitedUrl, setInvitedUrl] = useState(readInvitedUrl);
+  const [invite, setInvite] = useState(readInvite);
+  const [isLeaving, setIsLeaving] = useState(false);
   const title = data?.trip.name;
 
   useEffect(() => {
     document.title = title || '旅行規劃';
   }, [title]);
 
-  const needsConnection = !connection || Boolean(invitedUrl && invitedUrl !== connection.url);
+  // 同一份試算表的主人本來就看得到全部旅行；旅伴換了邀請碼，代表要加入另一趟
+  const isNewInvite =
+    !!invite &&
+    (invite.url !== connection?.url || (!app.isOwner && !!invite.code && !isSameCode(invite.code, connection.passcode)));
+  const needsConnection = !connection || isNewInvite;
+
+  const closeInvite = () => {
+    history.replaceState(null, '', location.pathname); // 邀請碼不要留在網址列
+    setInvite(null);
+  };
+  useEffect(() => {
+    if (invite && !needsConnection) closeInvite();
+  }, [invite, needsConnection]);
+
   const tripId = needsConnection ? null : app.tripId;
 
   // 已經抵達的旅行。重新打開 App 時直接進行程，不重播飛行動畫
@@ -61,7 +70,8 @@ export default function App() {
   );
   const destination = useMemo(() => (tripId && data ? destinationOf(data.spots) : null), [tripId, data]);
 
-  const leave = () => (app.isOwner ? app.openTrip(null) : app.disconnect());
+  // 旅伴離開後要重新打開邀請連結才回得來，所以先確認
+  const leave = () => (app.isOwner ? app.openTrip(null) : setIsLeaving(true));
 
   const loadError = app.error && (
     <div className="space-y-5">
@@ -82,12 +92,13 @@ export default function App() {
     panel = (
       <ConnectScreen
         key={app.error}
-        invitedUrl={invitedUrl}
+        invite={invite}
+        canAutoConnect={!connection}
+        onCancel={connection ? closeInvite : undefined}
         notice={app.error}
         onConnect={async (next) => {
           await app.connect(next);
-          history.replaceState(null, '', location.pathname);
-          setInvitedUrl('');
+          closeInvite();
         }}
       />
     );
@@ -144,6 +155,16 @@ export default function App() {
         >
           {panel}
         </StartScreen>
+      )}
+
+      {isLeaving && (
+        <LeaveModal
+          onClose={() => setIsLeaving(false)}
+          onLeave={() => {
+            setIsLeaving(false);
+            app.disconnect();
+          }}
+        />
       )}
     </>
   );

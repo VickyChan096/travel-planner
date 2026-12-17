@@ -289,6 +289,20 @@ export const SpotFormModal: React.FC<SpotFormModalProps> = ({ spot, days, defaul
   );
 };
 
+export const LeaveModal: React.FC<{ onClose: () => void; onLeave: () => void }> = ({ onClose, onLeave }) => (
+  <Modal title="要離開這趟旅行嗎？" maxWidth="max-w-sm" isBusy={false} onClose={onClose}>
+    <p className="text-body">這台裝置會忘記這趟旅行，試算表裡的資料不會刪除。想再回來時，重新打開邀請連結就可以了。</p>
+    <div className="mt-5 flex justify-end gap-2">
+      <button type="button" onClick={onClose} className="btn btn-secondary">
+        取消
+      </button>
+      <button type="button" onClick={onLeave} className="btn btn-primary">
+        離開
+      </button>
+    </div>
+  </Modal>
+);
+
 interface DeleteModalProps {
   title: string;
   name: string;

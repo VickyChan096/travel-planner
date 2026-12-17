@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState } from 'react';
-import { Trip, TripImport, TripInput } from '../data/tripApi';
+import { inviteLink, Trip, TripImport, TripInput } from '../data/tripApi';
 import { formatMoney, tripDates } from '../data/tripView';
 import { DeleteModal, TripFormModal } from './Modals';
 import { TripCover } from './TripCover';
@@ -41,9 +41,9 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
   const visibleTrips = trips.filter((trip) => !trip.archived);
 
   const copyInvite = async (trip: Trip) => {
-    // 連結本身不含邀請碼，所以只拿到連結的人打不開
-    const link = `${location.origin}${location.pathname}#trip=${encodeURIComponent(scriptUrl)}`;
-    await navigator.clipboard.writeText(`一起規劃「${trip.name}」\n${link}\n邀請碼：${trip.inviteCode}`);
+    const code = trip.inviteCode || '';
+    const link = inviteLink({ url: scriptUrl, code });
+    await navigator.clipboard.writeText(`一起規劃「${trip.name}」，打開連結就可以加入：\n${link}\n如果需要邀請碼：${code}`);
     setCopiedId(trip.id);
     setTimeout(() => setCopiedId(''), 2500);
   };
