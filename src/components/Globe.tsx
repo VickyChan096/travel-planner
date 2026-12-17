@@ -31,6 +31,7 @@ export interface GlobePin {
   id: string;
   point: Point;
   label: string;
+  color?: string; // 旅行的代表色
 }
 
 interface GlobeProps {
@@ -216,9 +217,10 @@ export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, f
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    const markers = pins.map(({ point, label }) => {
+    const markers = pins.map(({ point, label, color }) => {
       const element = document.createElement('div');
       element.className = 'globe-pin';
+      if (color) element.style.backgroundColor = color;
       const name = document.createElement('span');
       name.textContent = label;
       element.append(name);
