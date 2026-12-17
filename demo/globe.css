@@ -1,0 +1,166 @@
+.stage {
+  --ink: #17312d;
+  --muted: #4d6762;
+  --surface: rgb(255 255 255 / 0.9);
+  --field: #ffffff;
+  --line: #c3d3ce;
+  --hover: #eaf2ef;
+  --accent: #1f7766;
+  --accent-hover: #175d50;
+  --on-accent: #ffffff;
+  --pin: #d9480f;
+  --error: #b42318;
+  --space: linear-gradient(#bfe0e6, #eef6f3);
+  color-scheme: light;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--space);
+  color: var(--ink);
+  font: 400 16px/1.5 'Noto Sans TC', system-ui, sans-serif;
+}
+.stage[data-theme='night'] {
+  --ink: #e6f2ef;
+  --muted: #a3bdb9;
+  --surface: rgb(13 33 42 / 0.9);
+  --field: #0a1a23;
+  --line: #34545b;
+  --hover: #17343d;
+  --accent: #5fc9b0;
+  --accent-hover: #82d9c4;
+  --on-accent: #06231d;
+  --pin: #ffa566;
+  --error: #ff9d92;
+  --space: radial-gradient(circle at 70% 20%, #10283a, #050c14 70%);
+  color-scheme: dark;
+}
+
+body { margin: 0; }
+.stage * { box-sizing: border-box; }
+.stage h1 { margin: 0; font-size: 1.5rem; line-height: 1.3; font-weight: 700; text-wrap: balance; }
+.stage p { margin: 0; }
+.stage button { font: inherit; color: inherit; cursor: pointer; }
+.stage button:disabled { opacity: 0.6; cursor: default; }
+.stage :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.stars { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s; }
+.stars::before, .stars::after { content: ''; position: absolute; inset: 0; }
+.stars::before {
+  background-image:
+    radial-gradient(1px 1px at 23px 41px, #fff, transparent), radial-gradient(1px 1px at 97px 130px, #cfe6ff, transparent),
+    radial-gradient(1.5px 1.5px at 171px 67px, #fff, transparent), radial-gradient(1px 1px at 140px 199px, #fff, transparent);
+  background-size: 211px 223px;
+  opacity: 0.6;
+}
+.stars::after {
+  background-image:
+    radial-gradient(1.5px 1.5px at 61px 211px, #fff, transparent), radial-gradient(2px 2px at 259px 83px, #ffe9cf, transparent),
+    radial-gradient(1px 1px at 307px 301px, #fff, transparent);
+  background-size: 347px 367px;
+  opacity: 0.8;
+}
+[data-theme='night'] .stars { opacity: 1; }
+
+/* maplibre 會把容器設成 relative，這裡要蓋過去 */
+.stage .globe { position: absolute; inset: 0; }
+.still-globe {
+  position: absolute; left: 50%; top: 22%; width: 260px; height: 260px; border-radius: 50%;
+  transform: translate(-50%, -50%); background: radial-gradient(circle at 35% 30%, #6fc0b1, #1f7766 60%, #0f4339);
+}
+
+.pin { width: 14px; height: 14px; border-radius: 50%; background: var(--pin); border: 2px solid #fff; transition: opacity 0.2s; }
+.pin span {
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); white-space: nowrap;
+  padding: 1px 8px; border-radius: 6px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 500;
+}
+
+/* 抵達後地圖上已有地名，不重複顯示 */
+[data-step='arrived'] .pin span { display: none; }
+
+.themes {
+  position: absolute; z-index: 5; top: max(12px, env(safe-area-inset-top)); right: 12px; display: flex; padding: 4px;
+  border-radius: 12px; background: var(--surface);
+}
+.themes button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 9px; background: none; }
+.stage .themes button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+
+.panel {
+  position: absolute; z-index: 2; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+  max-height: 62dvh; overflow-y: auto; padding: 20px; border-radius: 20px; background: var(--surface);
+  backdrop-filter: blur(14px); transition: opacity 0.35s, translate 0.35s;
+}
+.panel[inert] { opacity: 0; translate: 0 24px; }
+.panel form { display: grid; gap: 14px; }
+.lead { color: var(--muted); }
+.panel form h1 + .lead { margin-top: -10px; }
+.panel label { display: grid; gap: 4px; font-size: 0.9375rem; font-weight: 500; }
+.panel input {
+  width: 100%; padding: 11px 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--field); color: var(--ink); font-family: inherit; font-size: 16px; line-height: 1.4;
+}
+.panel input::placeholder { color: var(--muted); opacity: 0.8; }
+.panel input[aria-invalid='true'] { border-color: var(--error); }
+.hint, .note { font-size: 0.875rem; color: var(--muted); }
+.panel .hint { margin-top: -8px; }
+.hint.error { color: var(--error); }
+.row { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+
+.primary, .secondary, .quiet {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px;
+  padding: 10px 16px; border: 1px solid transparent; border-radius: 10px; background: none;
+}
+.stage .primary { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.stage .primary:hover { background: var(--accent-hover); }
+.stage .secondary { border-color: var(--line); font-weight: 500; }
+.stage .quiet { color: var(--muted); }
+.secondary:hover, .quiet:hover { background: var(--hover); }
+
+.trips { list-style: none; margin: 10px 0 14px; padding: 0; }
+.trips li + li { border-top: 1px solid var(--line); }
+.trips button {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 8px;
+  border: 0; border-radius: 8px; background: none; text-align: left;
+}
+.trips button:hover { background: var(--hover); }
+.trips strong, .trips small { display: block; }
+.trips strong { font-weight: 700; }
+.trips small { font-size: 0.875rem; color: var(--muted); }
+
+.skip {
+  position: absolute; inset: 0; z-index: 4; display: flex; align-items: flex-end; justify-content: center; width: 100%;
+  padding: 0 0 max(40px, env(safe-area-inset-bottom)); border: 0; background: none;
+}
+.skip span { padding: 10px 24px; border-radius: 14px; background: var(--surface); font-size: 1.125rem; font-weight: 700; }
+.skip small { display: block; font-size: 0.875rem; font-weight: 400; color: var(--muted); }
+
+.arrival {
+  position: absolute; z-index: 2; inset: 58dvh 0 0; overflow-y: auto; padding: 20px max(20px, calc(50vw - 360px));
+  border-radius: 24px 24px 0 0; background: var(--surface); backdrop-filter: blur(14px);
+  animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.back {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -8px 0 4px -8px; padding: 0 8px;
+  border: 0; border-radius: 8px; background: none;
+}
+.back:hover { background: var(--hover); }
+.source { display: flex; align-items: center; gap: 6px; font-size: 0.9375rem; color: var(--muted); }
+.placeholder { margin-top: 16px; padding: 24px; border: 1px dashed var(--line); border-radius: 12px; text-align: center; color: var(--muted); }
+
+/* 地圖出處要看得到，移到左上角避開卡片 */
+.stage .maplibregl-ctrl-bottom-right { inset: max(12px, env(safe-area-inset-top)) auto auto 12px; z-index: 3; }
+.stage .maplibregl-ctrl-attrib { margin: 0; max-width: calc(100vw - 190px); color: #17312d; }
+
+.spinning { animation: turn 1s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes rise { from { transform: translateY(60%); opacity: 0; } }
+
+@media (min-width: 800px) {
+  .panel {
+    left: 48px; right: auto; top: 50%; bottom: auto; width: 400px; max-height: calc(100dvh - 48px); padding: 28px;
+    transform: translateY(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arrival { animation: none; }
+  .panel, .stars { transition: none; }
+}
