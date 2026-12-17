@@ -12,7 +12,7 @@
   --subtle: #f4f4f4; /* 滑過、次要區塊 */
 
   --ink: #111111;
-  --muted: #5e5e5e;
+  --muted-foreground: #5e5e5e;
 
   --line: #d9d9d9; /* 分隔線 */
   --line-strong: #111111; /* 章節粗線、輸入框底線 */
@@ -39,6 +39,28 @@
   --on-accent-yellow: #111111;
   --accent-red: #d42c0c;
   --on-accent-red: #ffffff;
+
+  /*
+   * shadcn/ui 元件用的名稱，全部指到上面的顏色，所以夜間會自動跟著換。
+   * 自己寫畫面時用上面的名稱；--muted-foreground（灰色文字）兩邊共用。
+   */
+  --background: var(--page);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--invert);
+  --primary-foreground: var(--on-invert);
+  --secondary: var(--subtle);
+  --secondary-foreground: var(--ink);
+  --muted: var(--subtle); /* 淺灰底色，不是文字 */
+  --accent: var(--subtle);
+  --accent-foreground: var(--ink);
+  --destructive: var(--ink); /* 錯誤和刪除不用紅色 */
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--line-strong);
 
   /* 字體：全站都用黑體，靠粗細和字級區分。三個名稱保留，之後想讓某一類換字體時只改這裡 */
   --type-body: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; /* 內文、按鈕、表單 */
@@ -75,7 +97,7 @@
   --subtle: #222222;
 
   --ink: #f2f2f2;
-  --muted: #a8a8a8;
+  --muted-foreground: #a8a8a8;
 
   --line: #3d3d3d;
   --line-strong: #f2f2f2;
@@ -92,13 +114,13 @@
   --trip: var(--ink); /* 要重寫一次，才會跟著夜間的文字色 */
 }
 
-/* ---------- 接到 Tailwind，例如 bg-invert、text-muted、font-display、text-title、rounded-button ---------- */
+/* ---------- 接到 Tailwind，例如 bg-invert、text-muted-foreground、font-display、text-title、rounded-button ---------- */
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
   --color-subtle: var(--subtle);
   --color-ink: var(--ink);
-  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-invert: var(--invert);
@@ -117,6 +139,24 @@
   --color-on-accent-yellow: var(--on-accent-yellow);
   --color-accent-red: var(--accent-red);
   --color-on-accent-red: var(--on-accent-red);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
   --font-display: var(--type-display);
   --font-body: var(--type-body);
@@ -142,6 +182,13 @@
   --breakpoint-tablet: 40rem;
   --breakpoint-desktop: 68.75rem;
 
+  --shadow-*: initial; /* 不用陰影，shadcn/ui 元件裡的 shadow-md 等也會失效 */
+
+  --radius-sm: var(--corner-box);
+  --radius-md: var(--corner-box);
+  --radius-lg: var(--corner-box);
+  --radius-xl: var(--corner-box);
+  --radius-4xl: var(--corner-box);
   --radius-box: var(--corner-box);
   --radius-button: var(--corner-button);
 }

@@ -18,7 +18,7 @@ export const DayPills: React.FC<DayPillsProps> = ({ days, activeKey, onSelect })
           aria-pressed={isActive}
           onClick={() => onSelect(day.key)}
           className={`min-h-[44px] pb-1 text-left whitespace-nowrap border-b-[3px] cursor-pointer ${
-            isActive ? 'border-trip text-ink' : 'border-transparent text-muted hover:text-ink'
+            isActive ? 'border-trip text-ink' : 'border-transparent text-muted-foreground hover:text-ink'
           }`}
         >
           <span className={`block text-body leading-snug ${isActive ? 'font-bold' : 'font-medium'}`}>{day.label}</span>

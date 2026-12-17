@@ -4,6 +4,7 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Spot } from '../data/tripApi';
 import { SpotBadge } from './SpotCard';
 import { timeSlot, TripDay } from '../data/tripView';
+import { Button } from '@/components/ui/button';
 import {
   ExternalLink,
   Expand,
@@ -207,14 +208,14 @@ const RouteRow: React.FC<{ spot: Spot; label?: string; onSelect: (id: string) =>
       <h4 className="flex-1 min-w-0 truncate text-body font-bold">
         {arrowIndex > 0 ? (
           <>
-            <span className="text-muted font-medium">{spot.name.slice(0, arrowIndex).trimEnd()}</span>{' '}
+            <span className="text-muted-foreground font-medium">{spot.name.slice(0, arrowIndex).trimEnd()}</span>{' '}
             {spot.name.slice(arrowIndex)}
           </>
         ) : (
           spot.name
         )}
       </h4>
-      {time && <span className="text-small text-muted shrink-0">{time}</span>}
+      {time && <span className="text-small text-muted-foreground shrink-0">{time}</span>}
     </div>
   );
 };
@@ -1045,7 +1046,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
             <div key={spot.id}>
               <RouteRow spot={spot} label={String(idx + 1)} onSelect={onSelectSpot} />
               {nextSpot && (
-                <p className="ml-[13px] pl-6 py-1 border-l border-line-strong text-small text-muted">
+                <p className="ml-[13px] pl-6 py-1 border-l border-line-strong text-small text-muted-foreground">
                   {spot.travelMinutes !== null ? `交通約 ${spot.travelMinutes} 分鐘` : '前往下一站'}
                   <a
                     href={directionsUrl}
@@ -1062,7 +1063,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
           );
         })}
 
-        {day.spots.length + day.backups.length === 0 && <p className="py-4 text-body text-muted">這天還沒有行程</p>}
+        {day.spots.length + day.backups.length === 0 && <p className="py-4 text-body text-muted-foreground">這天還沒有行程</p>}
 
         {day.backups.length > 0 && (
           <div className="mt-3 pt-2 border-t border-line">
@@ -1092,15 +1093,14 @@ export const GoogleMapsRouteMap = React.forwardRef<
           {/* Fullscreen center exit button only (全螢幕模式上方正中間「退出」按鈕) */}
           {isFullscreen && (
             <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[500]">
-              <button
+              <Button
                 type="button"
                 onClick={() => setIsFullscreen(false)}
-                className="btn btn-primary"
                 title="退出全螢幕 (ESC)"
               >
-                <X className="w-4 h-4" />
+                <X />
                 <span>退出</span>
-              </button>
+              </Button>
             </div>
           )}
 

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ChecklistEntry, ChecklistInput, PACKING, TripData } from '../data/tripApi';
-import { Field, FIELD_CLASS, FormActions, Modal, useSubmit } from './Modals';
+import { Field, FormActions, Modal, Picker, toOptions, useSubmit } from './Modals';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 
 // 只是建議，使用者可以自己輸入其他分類
 const TODO_CATEGORIES = ['出發必辦', '預約訂位', '購物清單', '其他'];
@@ -51,7 +53,7 @@ export const ChecklistFormModal: React.FC<ChecklistFormModalProps> = ({ data, st
         className="space-y-4"
       >
         <Field label="項目" required>
-          <input
+          <Input
             type="text"
             required
             autoFocus={!isEdit}
@@ -59,16 +61,14 @@ export const ChecklistFormModal: React.FC<ChecklistFormModalProps> = ({ data, st
             placeholder={isPacking ? '如：充電器' : '如：訂飯店'}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className={FIELD_CLASS}
           />
         </Field>
         <Field label="分類（可以自己輸入）">
-          <input
+          <Input
             type="text"
             list="checklist-categories"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className={FIELD_CLASS}
           />
           <datalist id="checklist-categories">
             {categories.map((name) => (
@@ -77,26 +77,23 @@ export const ChecklistFormModal: React.FC<ChecklistFormModalProps> = ({ data, st
           </datalist>
         </Field>
         <Field label={isPacking ? '誰的行李' : '負責人'}>
-          <select value={owner} onChange={(e) => setOwner(e.target.value)} className={FIELD_CLASS}>
-            {canPickEveryone && <option value={EVERYONE}>全部（每人各一份）</option>}
-            {canLeaveBlank && <option value="">不指定</option>}
-            {owners.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
+          <Picker
+            value={owner}
+            onChange={setOwner}
+            options={[
+              ...(canPickEveryone ? [{ value: EVERYONE, label: '全部（每人各一份）' }] : []),
+              ...(canLeaveBlank ? [{ value: '', label: '不指定' }] : []),
+              ...toOptions(owners),
+            ]}
+          />
         </Field>
         {!isPacking && (
           <>
             <Field label="期限">
-              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={FIELD_CLASS} />
+              <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </Field>
             <label className="flex items-center gap-2.5 min-h-[44px] text-body cursor-pointer">
-              <input
-                type="checkbox"
-                checked={important}
-                onChange={(e) => setImportant(e.target.checked)}
-                className="w-5 h-5 accent-invert"
-              />
+              <Checkbox checked={important} onCheckedChange={setImportant} />
               標記為重要
             </label>
           </>

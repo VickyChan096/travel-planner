@@ -1,7 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { TripData, TripImport } from '../data/tripApi';
 import { ChangeLine, diffTrip, exportTemplate, exportTrip, ParsedFile, parseTripFile, withRemovals } from '../data/tripFile';
-import { FIELD_CLASS, Modal, useSubmit } from './Modals';
+import { Modal, useSubmit } from './Modals';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
 import { Check, Copy, Download, FolderOpen, RefreshCw } from 'lucide-react';
 
 interface TripFileModalProps {
@@ -11,8 +14,6 @@ interface TripFileModalProps {
   onImport: (content: TripImport) => Promise<void>;
 }
 
-const SECONDARY_BUTTON = 'btn btn-secondary flex-1';
-const PRIMARY_BUTTON = 'btn btn-primary';
 
 const ChangeList: React.FC<{ label: string; lines: ChangeLine[] }> = ({ label, lines }) =>
   lines.length > 0 ? (
@@ -25,7 +26,7 @@ const ChangeList: React.FC<{ label: string; lines: ChangeLine[] }> = ({ label, l
           <li key={index} className="py-2.5 text-body break-words">
             <span className="font-medium">{title}</span>
             {details.map((detail) => (
-              <span key={detail} className="block text-small text-muted">
+              <span key={detail} className="block text-small text-muted-foreground">
                 {detail}
               </span>
             ))}
@@ -101,15 +102,10 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
           <ChangeList label="檔案裡沒有的" lines={diff.removed} />
           {diff.removed.length > 0 && (
             <label className="flex items-start gap-2.5 text-body cursor-pointer">
-              <input
-                type="checkbox"
-                checked={shouldRemove}
-                onChange={(e) => setShouldRemove(e.target.checked)}
-                className="w-5 h-5 accent-invert shrink-0 mt-1"
-              />
+              <Checkbox checked={shouldRemove} onCheckedChange={setShouldRemove} className="mt-1" />
               <span>
                 <span className="font-bold">從行程刪除這 {diff.removed.length} 項</span>
-                <span className="block text-small text-muted">不勾選就會保留。AI 有時會漏掉內容，請先看過再勾。</span>
+                <span className="block text-small text-muted-foreground">不勾選就會保留。AI 有時會漏掉內容，請先看過再勾。</span>
               </span>
             </label>
           )}
@@ -122,23 +118,22 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
             </p>
           )}
           <div className="flex justify-end gap-2">
-            <button
+            <Button
               type="button"
               disabled={isBusy}
               onClick={() => setFile(null)}
-              className="btn btn-secondary"
+              variant="outline"
             >
               返回
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               disabled={isBusy || (!hasChanges && !shouldRemove)}
               onClick={() => submit(() => onImport(shouldRemove ? withRemovals(diff) : diff.content))}
-              className={PRIMARY_BUTTON}
             >
-              {isBusy && <RefreshCw className="w-4 h-4 animate-spin" />}
+              {isBusy && <RefreshCw className="animate-spin" />}
               {isBusy ? '套用中…' : data ? '套用修改' : '建立旅行'}
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>
@@ -150,21 +145,21 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
       <div className="space-y-5">
         <section className="space-y-2.5">
           <h4 className="text-body font-bold">1. {data ? '取得目前的行程' : '取得空白範本'}</h4>
-          <p className="text-small text-muted">
+          <p className="text-small text-muted-foreground">
             貼給 Gemini、ChatGPT 等 AI，再說你想怎麼{data ? '改' : '玩'}。也可以下載後自己編輯。
           </p>
           <div className="flex gap-2">
-            <button type="button" onClick={copy} className={SECONDARY_BUTTON}>
-              {isCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+            <Button type="button" onClick={copy} variant="outline" className="flex-1">
+              {isCopied ? <Check /> : <Copy />}
               {isCopied ? '已複製' : '複製內容'}
-            </button>
-            <button type="button" onClick={download} className={SECONDARY_BUTTON}>
-              <Download className="w-4 h-4" />
+            </Button>
+            <Button type="button" onClick={download} variant="outline" className="flex-1">
+              <Download />
               下載檔案
-            </button>
+            </Button>
           </div>
           {data && (
-            <p className="text-small text-muted">
+            <p className="text-small text-muted-foreground">
               只包含行程和交通票券，不含記帳和清單。說明裡的訂位號碼、姓名會一起給 AI，不想提供請先刪掉。
             </p>
           )}
@@ -178,13 +173,13 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
           }}
         >
           <h4 className="text-body font-bold">2. 貼回改好的內容</h4>
-          <textarea
+          <Textarea
             aria-label="改好的內容"
             rows={6}
             placeholder="貼上 AI 的回覆，或選擇檔案"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className={`${FIELD_CLASS} font-normal`}
+            className="font-normal"
           />
           {inputError && (
             <p role="alert" className="alert-text whitespace-pre-line">
@@ -192,13 +187,13 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
             </p>
           )}
           <div className="flex gap-2">
-            <button type="button" onClick={() => fileInput.current?.click()} className={SECONDARY_BUTTON}>
-              <FolderOpen className="w-4 h-4" />
+            <Button type="button" onClick={() => fileInput.current?.click()} variant="outline" className="flex-1">
+              <FolderOpen />
               選擇檔案
-            </button>
-            <button type="submit" disabled={!text.trim()} className={`${PRIMARY_BUTTON} flex-1`}>
+            </Button>
+            <Button type="submit" disabled={!text.trim()} className="flex-1">
               檢查修改
-            </button>
+            </Button>
           </div>
           <input
             ref={fileInput}
@@ -214,7 +209,7 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
               check(content);
             }}
           />
-          <p className="text-small text-muted">存檔前會先列出差異讓你確認。</p>
+          <p className="text-small text-muted-foreground">存檔前會先列出差異讓你確認。</p>
         </form>
       </div>
     </Modal>

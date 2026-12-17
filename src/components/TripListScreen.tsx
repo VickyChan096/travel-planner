@@ -3,6 +3,7 @@ import { inviteLink, Trip, TripImport, TripInput } from '../data/tripApi';
 import { tripDates } from '../data/tripView';
 import { DeleteModal, TripFormModal } from './Modals';
 import { TripCover } from './TripCover';
+import { Button } from '@/components/ui/button';
 import { Check, ChevronRight, Edit3, FileText, LogOut, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 
 const TripFileModal = lazy(() => import('./TripFileModal'));
@@ -75,7 +76,7 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
                 <span className="block text-body leading-snug font-medium truncate group-hover:underline underline-offset-4">
                   {trip.name}
                 </span>
-                <span className="block text-small text-muted truncate">
+                <span className="block text-small text-muted-foreground truncate">
                   {[tripDates(trip), trip.destination, trip.members.join('、')].filter(Boolean).join('・')}
                 </span>
               </span>
@@ -99,38 +100,40 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
         ))}
       </ul>
 
-      {visibleTrips.length === 0 && <p className="py-4 text-muted">{isLoading ? '讀取中…' : '還沒有旅行，先新增一趟吧'}</p>}
+      {visibleTrips.length === 0 && <p className="py-4 text-muted-foreground">{isLoading ? '讀取中…' : '還沒有旅行，先新增一趟吧'}</p>}
 
       <div className="start-actions flex items-center gap-2">
         <div className="-ml-3 mr-auto flex">
-          <button
+          <Button
             type="button"
             onClick={onReload}
             disabled={isLoading}
-            className="w-11 h-11 rounded-button flex items-center justify-center shrink-0 hover:bg-subtle cursor-pointer disabled:cursor-default"
+            variant="ghost"
+            size="icon"
             title="重新載入"
             aria-label="重新載入"
           >
-            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-          </button>
-          <button
+            <RefreshCw className={isLoading ? 'animate-spin' : ''} />
+          </Button>
+          <Button
             type="button"
             onClick={onDisconnect}
-            className="w-11 h-11 rounded-button flex items-center justify-center shrink-0 hover:bg-subtle cursor-pointer"
+            variant="ghost"
+            size="icon"
             title="中斷連接"
             aria-label="中斷連接"
           >
-            <LogOut className="w-4 h-4" />
-          </button>
+            <LogOut />
+          </Button>
         </div>
-        <button type="button" onClick={() => setEditing('new')} className="btn btn-primary px-4! text-small!">
-          <Plus className="w-4 h-4" />
+        <Button type="button" onClick={() => setEditing('new')} className="px-3 text-[14px] max-[380px]:[&_svg]:hidden">
+          <Plus />
           新增旅行
-        </button>
-        <button type="button" onClick={() => setIsFileOpen(true)} className="btn btn-secondary px-4! text-small!">
-          <FileText className="w-4 h-4" />
+        </Button>
+        <Button type="button" onClick={() => setIsFileOpen(true)} variant="outline" className="px-3 text-[14px] max-[380px]:[&_svg]:hidden">
+          <FileText />
           匯入行程
-        </button>
+        </Button>
       </div>
 
       {editing && (

@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn.css";
 @import "./tokens.css";
 
 /* User requirement: Minimum font size 14px */
@@ -17,8 +19,9 @@ select {
   font-size: 16px !important;
 }
 
-/* User requirement: Elements do NOT need shadows */
-*, *::before, *::after {
+/* 全站不用陰影，地圖套件自帶的也拿掉。元件的鍵盤焦點框是用 box-shadow 畫的，所以不能全部關掉 */
+.maplibregl-map,
+.maplibregl-map * {
   box-shadow: none !important;
 }
 
@@ -26,53 +29,6 @@ select {
 .text-xs {
   font-size: 14px !important;
   line-height: 1.4 !important;
-}
-
-/* 按鈕：主要（反白）、次要（外框）、文字 */
-@utility btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 8px 22px;
-  border: 1px solid transparent;
-  border-radius: var(--corner-button);
-  font-size: var(--size-body);
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.15s;
-  &:disabled {
-    background-color: var(--disabled);
-    border-color: transparent;
-    color: var(--on-disabled);
-    cursor: default;
-  }
-}
-
-@utility btn-primary {
-  background-color: var(--invert);
-  color: var(--on-invert);
-  &:hover:not(:disabled) {
-    background-color: var(--invert-hover);
-  }
-}
-
-@utility btn-secondary {
-  border-color: var(--line-strong);
-  color: var(--ink);
-  &:hover:not(:disabled) {
-    background-color: var(--subtle);
-  }
-}
-
-@utility btn-text {
-  padding-inline: 14px;
-  color: var(--ink);
-  &:hover:not(:disabled) {
-    background-color: var(--subtle);
-  }
 }
 
 /* 錯誤訊息不用顏色區分，改用粗體和驚嘆號 */
@@ -111,23 +67,13 @@ select {
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--muted);
+  background: var(--muted-foreground);
 }
 
 /* Firefox */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
-}
-
-/* 全系統 Dialog 彈窗左右間距規範：嚴格維持 20px 且左右對稱 */
-.dialog-backdrop-container {
-  padding-left: 20px !important;
-  padding-right: 20px !important;
-}
-
-.dialog-modal-card {
-  scrollbar-gutter: stable;
 }
 
 /* 地圖的彈出卡片和出處預設是 Helvetica，改成和全站一樣 */
@@ -169,7 +115,7 @@ select {
   height: 22px !important;
   font-size: 18px !important;
   line-height: 1 !important;
-  color: var(--muted) !important;
+  color: var(--muted-foreground) !important;
   border-radius: 6px !important;
   display: flex !important;
   align-items: center !important;

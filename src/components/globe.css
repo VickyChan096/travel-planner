@@ -33,14 +33,14 @@
 .start-card::before, .start-card::after {
   content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--page-corner); background-color: var(--page);
 }
-/* 影子落在右下方。全站預設沒有陰影，只有這本手札例外，所以要蓋過 index.css */
+/* 影子落在右下方。全站不用陰影，只有登入和選旅行的畫面例外 */
 .start-card::before {
   translate: 2px 3px; filter: brightness(0.86);
   box-shadow:
     1px 2px 3px rgb(0 0 0 / calc(var(--shade) * 0.7)),
     8px 12px 18px rgb(0 0 0 / calc(var(--shade) * 0.5)),
     28px 34px 54px rgb(0 0 0 / calc(var(--shade) * 0.75)),
-    64px 64px 110px rgb(0 0 0 / calc(var(--shade) * 0.6)) !important;
+    64px 64px 110px rgb(0 0 0 / calc(var(--shade) * 0.6));
 }
 .start-frame { flex: none; height: var(--plate); margin: var(--mat); }
 .start-panel { flex: 1; min-height: 0; display: flex; overflow: hidden auto; padding: 32px 20px 16px; }
@@ -54,7 +54,7 @@
 /* 一次最多看三趟，其餘用捲的。只捲動清單，標題和下面的按鈕不動。畫面太矮時至少露出一趟，改由整頁捲動 */
 .start-panel-content > .start-list {
   flex: 0 1 auto; max-height: 257px; overflow: hidden auto; overscroll-behavior: contain;
-  margin-inline: -4px -16px; padding-inline: 4px 16px; scrollbar-color: color-mix(in srgb, var(--muted) 55%, transparent) transparent;
+  margin-inline: -4px -16px; padding-inline: 4px 16px; scrollbar-color: color-mix(in srgb, var(--muted-foreground) 55%, transparent) transparent;
 }
 .start-panel-content > .start-list:not(:empty) { min-height: 88px; }
 /* 滑鼠操作時卷軸會佔寬度，先留在內容外面，文字才不會被往內擠 */
@@ -71,7 +71,7 @@
 /* 圖說貼著畫框下緣：座標只在左右攤開時顯示，地圖出處一定要看得到 */
 .start-coords { display: none; }
 .start-coords, .start-credit, .flight-credit { position: absolute; font-size: var(--size-small); line-height: 1.3; white-space: nowrap; }
-.start-credit { top: calc(var(--mat) + var(--plate) + 6px); right: var(--mat); color: var(--muted); }
+.start-credit { top: calc(var(--mat) + var(--plate) + 6px); right: var(--mat); color: var(--muted-foreground); }
 .flight-credit { right: 12px; bottom: 10px; color: var(--ink); visibility: hidden; }
 .is-flying .flight-credit { visibility: visible; animation: caption-in 0.4s 1.5s both; }
 :is(.start-credit, .flight-credit) a:hover { text-decoration: underline; }
@@ -100,7 +100,7 @@
 }
 
 /* 白天夜晚按鈕放在手札外面的背景右上角 */
-.start-theme { position: absolute; z-index: 10; top: calc((var(--gap-top) - 38px) / 2); right: var(--gap); transition: opacity 0.3s; }
+.start-theme { position: absolute; z-index: 10; top: calc((var(--gap-top) - 44px) / 2); right: var(--gap); transition: opacity 0.3s; }
 .is-flying > .start-theme { opacity: 0; }
 
 /* 等畫框離開畫面後才出現，避免和面板上的文字重複 */
@@ -143,7 +143,7 @@ button:disabled > .start-caption { visibility: hidden; }
   .start-frame { flex: 1; height: auto; margin: var(--mat) var(--mat) 72px; }
   .start-coords { display: block; left: calc(50% + var(--mat)); bottom: 46px; font-variant-numeric: tabular-nums; }
   .start-credit { top: auto; bottom: 46px; }
-  .start-theme { top: 24px; right: min(32px, (100vw - var(--book-width)) / 4 - 19px); }
+  .start-theme { top: 27px; right: min(35px, (100vw - var(--book-width)) / 4 - 16px); }
 }
 
 /* 書頁比較窄時，只留地圖出處 */

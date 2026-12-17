@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { ChecklistEntry, ChecklistInput, PACKING, TODO, TripData } from '../data/tripApi';
 import { shortDate } from '../data/tripView';
 import { ChecklistFormModal } from './ChecklistFormModal';
-import { DeleteModal, FIELD_CLASS } from './Modals';
+import { DeleteModal } from './Modals';
 import { SyncStatus } from './SyncStatus';
 import { useToast } from './Toast';
-import { Check, ChevronDown, Edit3, Plus, Search, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { ChevronDown, Edit3, Plus, Search, Trash2 } from 'lucide-react';
 
 const SEARCH_MIN_ITEMS = 6; // 項目不多時不需要搜尋
 
@@ -34,22 +37,10 @@ const EntryRow: React.FC<EntryRowProps> = ({ entry, onToggle, onEdit, onDelete }
   const details = isTodo ? [entry.category, entry.owner, entry.dueDate && `${shortDate(entry.dueDate)} 前`].filter(Boolean) : [];
   return (
     <div className="flex items-center">
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={entry.done}
-        onClick={() => onToggle(entry)}
-        className="flex-1 min-w-0 flex items-start gap-3 text-left py-3 pr-2 cursor-pointer"
-      >
-        <span
-          className={`mt-1 w-5 h-5 rounded-box border border-line-strong flex items-center justify-center shrink-0 ${
-            entry.done ? 'bg-invert text-on-invert' : ''
-          }`}
-        >
-          {entry.done && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-        </span>
+      <label className="flex-1 min-w-0 flex items-start gap-3 py-3 pr-2 cursor-pointer">
+        <Checkbox checked={entry.done} onCheckedChange={() => onToggle(entry)} className="mt-1" />
         <span className="min-w-0">
-          <span className={`block text-body break-words ${entry.done ? 'text-muted line-through' : 'font-medium'}`}>
+          <span className={`block text-body break-words ${entry.done ? 'text-muted-foreground line-through' : 'font-medium'}`}>
             {isTodo && entry.important && (
               <span
                 className="inline-flex w-[18px] h-[18px] mr-1.5 rounded-full bg-invert text-on-invert text-small font-bold leading-none items-center justify-center align-[-2px]"
@@ -62,27 +53,30 @@ const EntryRow: React.FC<EntryRowProps> = ({ entry, onToggle, onEdit, onDelete }
             )}
             {entry.title}
           </span>
-          {details.length > 0 && <span className="block text-small text-muted break-words">{details.join('・')}</span>}
+          {details.length > 0 && <span className="block text-small text-muted-foreground break-words">{details.join('・')}</span>}
         </span>
-      </button>
-      <button
+      </label>
+      <Button
         type="button"
         onClick={() => onEdit(entry)}
-        className="w-11 h-11 rounded-button flex items-center justify-center hover:bg-subtle cursor-pointer shrink-0"
+        variant="ghost"
+        size="icon"
         title="編輯"
         aria-label={`編輯${entry.title}`}
       >
-        <Edit3 className="w-4 h-4" />
-      </button>
-      <button
+        <Edit3 />
+      </Button>
+      <Button
         type="button"
         onClick={() => onDelete(entry)}
-        className="-mr-3 w-11 h-11 rounded-button flex items-center justify-center hover:bg-subtle cursor-pointer shrink-0"
+        variant="ghost"
+        size="icon"
+        className="-mr-[12px] desktop:-mr-[8px]"
         title="刪除"
         aria-label={`刪除${entry.title}`}
       >
-        <Trash2 className="w-4 h-4" />
-      </button>
+        <Trash2 />
+      </Button>
     </div>
   );
 };
@@ -107,7 +101,7 @@ const Panel: React.FC<PanelProps> = ({ title, entries, isOpenAtStart = false, ad
         className="w-full min-h-[44px] py-4 flex items-baseline gap-3 text-left cursor-pointer"
       >
         <span className="font-display text-section font-black break-words min-w-0">{title}</span>
-        <span className="text-body text-muted tabular-nums shrink-0">
+        <span className="text-body text-muted-foreground tabular-nums shrink-0">
           {entries.filter((entry) => entry.done).length} / {entries.length}
         </span>
         <ChevronDown className={`ml-auto w-5 h-5 self-center shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
@@ -115,14 +109,13 @@ const Panel: React.FC<PanelProps> = ({ title, entries, isOpenAtStart = false, ad
       {isExpanded && (
         <div className="pb-6 space-y-5">
           {children}
-          <button
+          <Button
             type="button"
             onClick={onAdd}
-            className="btn btn-primary"
           >
-            <Plus className="w-5 h-5" />
+            <Plus />
             {addLabel}
-          </button>
+          </Button>
         </div>
       )}
     </section>
@@ -131,7 +124,7 @@ const Panel: React.FC<PanelProps> = ({ title, entries, isOpenAtStart = false, ad
 
 const LIST_CLASS = 'border-y border-line divide-y divide-line';
 const Empty: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <p className="py-2 text-muted">{children}</p>
+  <p className="py-2 text-muted-foreground">{children}</p>
 );
 
 /** 未完成的排前面，期限近的優先；其他維持試算表裡的順序。 */
@@ -177,13 +170,13 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
         {todos.length >= SEARCH_MIN_ITEMS && (
           <div className="relative">
             <Search className="w-4 h-4 absolute left-0 top-1/2 -translate-y-1/2" />
-            <input
+            <Input
               type="search"
               aria-label="搜尋待辦事項"
               placeholder="搜尋待辦事項"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className={`${FIELD_CLASS} !pl-7`}
+              className="pl-7"
             />
           </div>
         )}
@@ -227,7 +220,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
       })}
 
       {savingCount > 0 ? (
-        <p role="status" className="h-9 flex items-center justify-center text-small text-muted">
+        <p role="status" className="h-9 flex items-center justify-center text-small text-muted-foreground">
           正在存到試算表，還有 {savingCount} 項…
         </p>
       ) : (

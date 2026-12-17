@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
+import { Button } from '@/components/ui/button';
+import { Dialog } from '@/components/ui/dialog';
 import {
   X,
   ZoomIn,
@@ -9,6 +11,8 @@ import {
   Copy,
   Check,
 } from 'lucide-react';
+
+const TOOL_CLASS = 'text-white hover:bg-white/20 focus-visible:border-white';
 
 interface ImageLightboxModalProps {
   isOpen: boolean;
@@ -79,22 +83,14 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
       setPosition({ x: 0, y: 0 });
       setIsDragging(false);
       setIsCopied(false);
-      // Lock body scroll
-      const prevOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = prevOverflow;
-      };
     }
   }, [isOpen, imageUrl]);
 
-  // Handle ESC and keyboard shortcuts (Max 12.0 / 1200%)
+  // Keyboard shortcuts (Max 12.0 / 1200%)
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      } else if (e.key === '+' || e.key === '=') {
+      if (e.key === '+' || e.key === '=') {
         setScale((s) => {
           const step = s < 3 ? 0.5 : s < 6 ? 1 : 1.5;
           return Math.min(12, +(s + step).toFixed(2));
@@ -113,7 +109,7 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const handleZoomIn = (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -326,144 +322,150 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
     }
   };
 
-  if (!isOpen || typeof document === 'undefined') return null;
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[10000] bg-black/92 backdrop-blur-md flex flex-col justify-between p-3 sm:p-5 select-none animate-in fade-in duration-200"
-      onClick={() => {
-        if (!isDragging) onClose();
-      }}
-    >
-      {/* Toast 提示訊息 */}
-      {toastMessage && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-neutral-900 text-white text-xs px-4 py-2 rounded-full shadow-2xl border border-white/20 animate-in fade-in slide-in-from-top-2 pointer-events-none whitespace-nowrap">
-          {toastMessage}
-        </div>
-      )}
-
-      {/* Top Header & Controls */}
-      <div
-        className="w-full max-w-5xl mx-auto flex items-center justify-between text-white py-2 z-20 gap-2"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="min-w-0 flex items-center">
-          <h3 className="text-sm sm:text-base font-bold truncate text-white max-w-[150px] sm:max-w-md">
-            {title}
-          </h3>
-        </div>
-
-        {/* Toolbar: Zoom Out, Reset, Zoom In, Download, Copy Link, Open in Browser, Close */}
-        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={handleZoomOut}
-            disabled={scale <= 1}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer ${
-              scale <= 1
-                ? 'bg-white/5 text-white/30 cursor-not-allowed'
-                : 'bg-white/10 hover:bg-white/20 active:bg-white/30 text-white'
-            }`}
-            title="縮小 (-)"
-            aria-label="縮小"
-          >
-            <ZoomOut className="w-4 h-4" />
-          </button>
-
-          {scale !== 1 && (
-            <button
-              type="button"
-              onClick={handleResetZoom}
-              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/30 text-white flex items-center justify-center transition cursor-pointer"
-              title="重設大小"
-              aria-label="重設大小"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
+  return (
+    <Dialog open={isOpen} onOpenChange={(next) => !next && onClose()}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Popup
+          aria-label={title}
+          className="fixed inset-0 z-[10000] bg-black outline-none font-body flex flex-col justify-between p-3 sm:p-5 select-none animate-in fade-in duration-200"
+          onClick={() => {
+            if (!isDragging) onClose();
+          }}
+        >
+          {/* Toast 提示訊息 */}
+          {toastMessage && (
+            <div className="absolute top-16 left-1/2 -translate-x-1/2 z-50 bg-neutral-900 text-white text-xs px-4 py-2 rounded-full shadow-2xl border border-white/20 animate-in fade-in slide-in-from-top-2 pointer-events-none whitespace-nowrap">
+              {toastMessage}
+            </div>
           )}
 
-          <button
-            type="button"
-            onClick={handleZoomIn}
-            disabled={scale >= 12}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition cursor-pointer ${
-              scale >= 12
-                ? 'bg-white/5 text-white/30 cursor-not-allowed'
-                : 'bg-white/10 hover:bg-white/20 active:bg-white/30 text-white'
-            }`}
-            title="放大 (+)"
-            aria-label="放大"
+          {/* Top Header & Controls */}
+          <div
+            className="w-full max-w-5xl mx-auto flex items-center justify-between text-white py-2 z-20 gap-2"
+            onClick={(e) => e.stopPropagation()}
           >
-            <ZoomIn className="w-4 h-4" />
-          </button>
+            <div className="min-w-0 flex items-center">
+              <h3 className="text-sm sm:text-base font-bold truncate text-white max-w-[150px] sm:max-w-md">
+                {title}
+              </h3>
+            </div>
 
-          {/* 下載儲存圖片按鈕 (手機可直接存入相簿或檔案) */}
-          <button
-            type="button"
-            onClick={handleDownload}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/30 text-white flex items-center justify-center transition cursor-pointer"
-            title="下載儲存圖片至手機"
-            aria-label="下載儲存圖片至手機"
+            {/* Toolbar: Zoom Out, Reset, Zoom In, Download, Copy Link, Open in Browser, Close */}
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              <Button
+                type="button"
+                onClick={handleZoomOut}
+                disabled={scale <= 1}
+                variant="ghost"
+                size="icon"
+                className={TOOL_CLASS}
+                title="縮小 (-)"
+                aria-label="縮小"
+              >
+                <ZoomOut />
+              </Button>
+
+              {scale !== 1 && (
+                <Button
+                  type="button"
+                  onClick={handleResetZoom}
+                  variant="ghost"
+                  size="icon"
+                  className={TOOL_CLASS}
+                  title="重設大小"
+                  aria-label="重設大小"
+                >
+                  <RotateCcw />
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                onClick={handleZoomIn}
+                disabled={scale >= 12}
+                variant="ghost"
+                size="icon"
+                className={TOOL_CLASS}
+                title="放大 (+)"
+                aria-label="放大"
+              >
+                <ZoomIn />
+              </Button>
+
+              {/* 下載儲存圖片按鈕 (手機可直接存入相簿或檔案) */}
+              <Button
+                type="button"
+                onClick={handleDownload}
+                variant="ghost"
+                size="icon"
+                className={TOOL_CLASS}
+                title="下載儲存圖片至手機"
+                aria-label="下載儲存圖片至手機"
+              >
+                <Download />
+              </Button>
+
+              {/* 複製圖片連結按鈕 (可直接貼入 Safari 或 Chrome) */}
+              <Button
+                type="button"
+                onClick={handleCopyLink}
+                variant="ghost"
+                size="icon"
+                className={TOOL_CLASS}
+                title="複製圖片網址"
+                aria-label="複製圖片網址"
+              >
+                {isCopied ? <Check /> : <Copy />}
+              </Button>
+
+
+              <Button
+                type="button"
+                onClick={onClose}
+                variant="ghost"
+                size="icon"
+                className={TOOL_CLASS}
+                title="關閉 (Esc)"
+                aria-label="關閉"
+              >
+                <X />
+              </Button>
+            </div>
+          </div>
+
+          {/* Main Image Viewer Area: 支援手機雙指觸控手勢縮放 (Pinch-to-zoom)、單指拖曳平移、雙擊快速縮放 */}
+          <div
+            ref={containerRef}
+            className="flex-1 flex items-center justify-center w-full max-w-5xl mx-auto my-auto relative overflow-hidden py-2 touch-none"
+            onMouseDown={handleMouseDown}
+            onMouseMove={handleMouseMove}
+            onMouseUp={handleMouseUp}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onWheel={handleWheel}
+            onDoubleClick={handleDoubleClick}
+            style={{
+              cursor: scale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in',
+            }}
           >
-            <Download className="w-4 h-4" />
-          </button>
-
-          {/* 複製圖片連結按鈕 (可直接貼入 Safari 或 Chrome) */}
-          <button
-            type="button"
-            onClick={handleCopyLink}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/30 text-white flex items-center justify-center transition cursor-pointer"
-            title="複製圖片網址"
-            aria-label="複製圖片網址"
-          >
-            {isCopied ? <Check className="w-4 h-4 text-white" /> : <Copy className="w-4 h-4" />}
-          </button>
-
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:bg-white/30 text-white flex items-center justify-center transition cursor-pointer ml-0.5"
-            title="關閉 (Esc)"
-            aria-label="關閉"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-      </div>
-
-      {/* Main Image Viewer Area: 支援手機雙指觸控手勢縮放 (Pinch-to-zoom)、單指拖曳平移、雙擊快速縮放 */}
-      <div
-        ref={containerRef}
-        className="flex-1 flex items-center justify-center w-full max-w-5xl mx-auto my-auto relative overflow-hidden py-2 touch-none"
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={handleMouseUp}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onWheel={handleWheel}
-        onDoubleClick={handleDoubleClick}
-        style={{
-          cursor: scale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in',
-        }}
-      >
-        <img
-          src={imageUrl}
-          alt={title}
-          draggable={false}
-          className="max-h-[85vh] max-w-full w-auto object-contain transition-transform select-none"
-          style={{
-            transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
-            transition: isDragging ? 'none' : 'transform 0.15s ease-out',
-            transformOrigin: 'center center',
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-          }}
-        />
-      </div>
-    </div>,
-    document.body
+            <img
+              src={imageUrl}
+              alt={title}
+              draggable={false}
+              className="max-h-[85vh] max-w-full w-auto object-contain transition-transform select-none"
+              style={{
+                transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
+                transition: isDragging ? 'none' : 'transform 0.15s ease-out',
+                transformOrigin: 'center center',
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
+            />
+          </div>
+        </DialogPrimitive.Popup>
+      </DialogPrimitive.Portal>
+    </Dialog>
   );
 };
