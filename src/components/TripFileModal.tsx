@@ -1,8 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { TripData, TripImport } from '../data/tripApi';
 import { ChangeLine, diffTrip, exportTemplate, exportTrip, ParsedFile, parseTripFile, withRemovals } from '../data/tripFile';
-import { FIELD_CLASS, Modal, useSubmit } from './Modals';
+import { Modal, useSubmit } from './Modals';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Textarea } from '@/components/ui/textarea';
 import { Check, Copy, Download, FolderOpen, RefreshCw } from 'lucide-react';
 
 interface TripFileModalProps {
@@ -100,12 +102,7 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
           <ChangeList label="檔案裡沒有的" lines={diff.removed} />
           {diff.removed.length > 0 && (
             <label className="flex items-start gap-2.5 text-body cursor-pointer">
-              <input
-                type="checkbox"
-                checked={shouldRemove}
-                onChange={(e) => setShouldRemove(e.target.checked)}
-                className="w-5 h-5 accent-invert shrink-0 mt-1"
-              />
+              <Checkbox checked={shouldRemove} onCheckedChange={setShouldRemove} className="mt-1" />
               <span>
                 <span className="font-bold">從行程刪除這 {diff.removed.length} 項</span>
                 <span className="block text-small text-muted-foreground">不勾選就會保留。AI 有時會漏掉內容，請先看過再勾。</span>
@@ -176,13 +173,13 @@ const TripFileModal: React.FC<TripFileModalProps> = ({ data, canEditTrip, onClos
           }}
         >
           <h4 className="text-body font-bold">2. 貼回改好的內容</h4>
-          <textarea
+          <Textarea
             aria-label="改好的內容"
             rows={6}
             placeholder="貼上 AI 的回覆，或選擇檔案"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            className={`${FIELD_CLASS} font-normal`}
+            className="font-normal"
           />
           {inputError && (
             <p role="alert" className="alert-text whitespace-pre-line">

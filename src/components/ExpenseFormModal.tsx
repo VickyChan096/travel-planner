@@ -3,7 +3,8 @@ import { fetchRate } from '../data/exchangeRate';
 import { peopleOf, splitNames } from '../data/expenses';
 import { Expense, EXPENSE_CATEGORIES, ExpenseInput, PAYMENT_METHODS, TripData } from '../data/tripApi';
 import { DayInfo, formatMoney } from '../data/tripView';
-import { CurrencySelect, Field, FIELD_CLASS, FormActions, Modal, useSubmit } from './Modals';
+import { CurrencySelect, Field, FormActions, Modal, Picker, toOptions, useSubmit } from './Modals';
+import { Input } from '@/components/ui/input';
 
 interface ExpenseFormModalProps {
   data: TripData;
@@ -119,20 +120,19 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
         className="space-y-4"
       >
         <Field label="項目" required>
-          <input
+          <Input
             type="text"
             required
             pattern=".*\S.*"
             placeholder="如：晚餐"
             value={item}
             onChange={(e) => setItem(e.target.value)}
-            className={FIELD_CLASS}
           />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="金額" required>
-            <input
+            <Input
               type="number"
               inputMode="decimal"
               required
@@ -140,7 +140,6 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
               step="any"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              className={FIELD_CLASS}
             />
           </Field>
           <Field label="幣別">
@@ -151,7 +150,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
         {isForeign && (
           <div>
             <Field label={`匯率（1 ${currency} 等於多少 ${homeCurrency}）`} required>
-              <input
+              <Input
                 type="number"
                 inputMode="decimal"
                 required
@@ -162,7 +161,6 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
                   setRate(e.target.value);
                   setIsRateEdited(true);
                 }}
-                className={FIELD_CLASS}
               />
             </Field>
             <p className="mt-1 text-small text-muted-foreground flex flex-wrap justify-between gap-x-3">
@@ -181,21 +179,17 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="日期">
-            <select value={date} onChange={(e) => setDate(e.target.value)} className={FIELD_CLASS}>
-              {days.map((day) => (
-                <option key={day.key} value={day.key}>
-                  {day.label} - {day.dateStr}
-                </option>
-              ))}
-              {days.every((day) => day.key) && <option value="">其他 - 出發前或未填</option>}
-            </select>
+            <Picker
+              value={date}
+              onChange={setDate}
+              options={[
+                ...days.map((day) => ({ value: day.key, label: `${day.label} - ${day.dateStr}` })),
+                ...(days.every((day) => day.key) ? [{ value: '', label: '其他 - 出發前或未填' }] : []),
+              ]}
+            />
           </Field>
           <Field label="類別">
-            <select value={category} onChange={(e) => setCategory(e.target.value)} className={FIELD_CLASS}>
-              {EXPENSE_CATEGORIES.map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </select>
+            <Picker value={category} onChange={setCategory} options={toOptions(EXPENSE_CATEGORIES)} />
           </Field>
         </div>
 
@@ -217,7 +211,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
         )}
 
         <Field label="備註">
-          <input type="text" value={note} onChange={(e) => setNote(e.target.value)} className={FIELD_CLASS} />
+          <Input type="text" value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
 
         <FormActions isBusy={isBusy} error={error} onClose={onClose} />

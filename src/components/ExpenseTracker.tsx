@@ -4,7 +4,7 @@ import { Expense, EXPENSE_CATEGORIES, ExpenseInput, TripData } from '../data/tri
 import { defaultDayKey, formatMoney, listDays } from '../data/tripView';
 import { DayPills } from './DayPills';
 import { ExpenseFormModal } from './ExpenseFormModal';
-import { DeleteModal } from './Modals';
+import { DeleteModal, Picker, toOptions } from './Modals';
 import { SyncStatus } from './SyncStatus';
 import { useToast } from './Toast';
 import { Button } from '@/components/ui/button';
@@ -95,17 +95,13 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ data, isLoading,
           <h3 className="font-display text-section font-black">
             {filterDay === null ? '全部' : days.find((day) => day.key === filterDay)?.label}明細
           </h3>
-          <select
-            value={filterCategory}
-            onChange={(e) => setFilterCategory(e.target.value)}
+          <Picker
             aria-label="類別"
-            className="min-h-[44px] bg-page text-ink font-medium border-b border-line-strong rounded-box cursor-pointer shrink-0"
-          >
-            <option value="">全類別</option>
-            {EXPENSE_CATEGORIES.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
+            value={filterCategory}
+            onChange={setFilterCategory}
+            options={[{ value: '', label: '全類別' }, ...toOptions(EXPENSE_CATEGORIES)]}
+            className="w-auto shrink-0"
+          />
         </div>
 
         <DayPills days={days} activeKey={filterDay} onSelect={(key) => setFilterDay(key === filterDay ? null : key)} />

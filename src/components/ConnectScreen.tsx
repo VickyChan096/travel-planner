@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Connection, Invite, isScriptUrl } from '../data/tripApi';
-import { Field, FIELD_CLASS } from './Modals';
+import { Field } from './Modals';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 
 interface ConnectScreenProps {
@@ -66,7 +67,7 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ invite, canAutoCon
 
       {!invite && (
         <Field label="網頁應用程式網址">
-          <input
+          <Input
             type="url"
             name="username"
             autoComplete="username" // 讓密碼管理員把網址當成帳號，和通行碼一起記住
@@ -74,14 +75,13 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ invite, canAutoCon
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://script.google.com/macros/s/…/exec"
-            className={FIELD_CLASS}
           />
         </Field>
       )}
 
       <div className="relative">
         <Field label={invite ? '邀請碼' : '通行碼或邀請碼'}>
-          <input
+          <Input
             type={invite || isCodeVisible ? 'text' : 'password'}
             name="password"
             autoComplete={invite ? 'off' : 'current-password'}
@@ -90,7 +90,7 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ invite, canAutoCon
             required
             value={passcode}
             onChange={(e) => setPasscode(e.target.value)}
-            className={`${FIELD_CLASS} !pr-11`}
+            className="pr-11"
           />
         </Field>
         {!invite && (

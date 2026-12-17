@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import { ChecklistEntry, ChecklistInput, PACKING, TODO, TripData } from '../data/tripApi';
 import { shortDate } from '../data/tripView';
 import { ChecklistFormModal } from './ChecklistFormModal';
-import { DeleteModal, FIELD_CLASS } from './Modals';
+import { DeleteModal } from './Modals';
 import { SyncStatus } from './SyncStatus';
 import { useToast } from './Toast';
 import { Button } from '@/components/ui/button';
-import { Check, ChevronDown, Edit3, Plus, Search, Trash2 } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { ChevronDown, Edit3, Plus, Search, Trash2 } from 'lucide-react';
 
 const SEARCH_MIN_ITEMS = 6; // 項目不多時不需要搜尋
 
@@ -35,20 +37,8 @@ const EntryRow: React.FC<EntryRowProps> = ({ entry, onToggle, onEdit, onDelete }
   const details = isTodo ? [entry.category, entry.owner, entry.dueDate && `${shortDate(entry.dueDate)} 前`].filter(Boolean) : [];
   return (
     <div className="flex items-center">
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={entry.done}
-        onClick={() => onToggle(entry)}
-        className="flex-1 min-w-0 flex items-start gap-3 text-left py-3 pr-2 cursor-pointer"
-      >
-        <span
-          className={`mt-1 w-5 h-5 rounded-box border border-line-strong flex items-center justify-center shrink-0 ${
-            entry.done ? 'bg-invert text-on-invert' : ''
-          }`}
-        >
-          {entry.done && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-        </span>
+      <label className="flex-1 min-w-0 flex items-start gap-3 py-3 pr-2 cursor-pointer">
+        <Checkbox checked={entry.done} onCheckedChange={() => onToggle(entry)} className="mt-1" />
         <span className="min-w-0">
           <span className={`block text-body break-words ${entry.done ? 'text-muted-foreground line-through' : 'font-medium'}`}>
             {isTodo && entry.important && (
@@ -65,7 +55,7 @@ const EntryRow: React.FC<EntryRowProps> = ({ entry, onToggle, onEdit, onDelete }
           </span>
           {details.length > 0 && <span className="block text-small text-muted-foreground break-words">{details.join('・')}</span>}
         </span>
-      </button>
+      </label>
       <Button
         type="button"
         onClick={() => onEdit(entry)}
@@ -180,13 +170,13 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({
         {todos.length >= SEARCH_MIN_ITEMS && (
           <div className="relative">
             <Search className="w-4 h-4 absolute left-0 top-1/2 -translate-y-1/2" />
-            <input
+            <Input
               type="search"
               aria-label="搜尋待辦事項"
               placeholder="搜尋待辦事項"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className={`${FIELD_CLASS} !pl-7`}
+              className="pl-7"
             />
           </div>
         )}

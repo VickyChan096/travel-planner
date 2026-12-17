@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { createPortal } from 'react-dom';
 import { BACKUP_STATUS, Spot, SPOT_CATEGORIES, SpotInput, Trip, TripInput } from '../data/tripApi';
 import { parsePoint } from '../data/destination';
 import { TripDay } from '../data/tripView';
 import { ColorPicker } from './ColorPicker';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { RefreshCw, Trash2, X } from 'lucide-react';
-
-export const FIELD_CLASS =
-  'w-full min-h-[42px] px-0 pt-1.5 pb-2 focus:pb-1.5 text-body font-medium bg-surface text-ink placeholder:text-muted-foreground placeholder:font-normal border-b border-line-strong focus:border-b-[3px] rounded-box outline-none';
 
 interface ModalProps {
   title: string;
@@ -18,35 +18,21 @@ interface ModalProps {
   children: React.ReactNode;
 }
 
-export const Modal: React.FC<ModalProps> = ({ title, maxWidth, isBusy, onClose, children }) =>
-  createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-[9999] bg-overlay font-body text-ink flex items-center justify-center p-[20px] dialog-backdrop-container overflow-y-auto"
-    >
-      <div className="fixed inset-0" onClick={() => !isBusy && onClose()} aria-hidden="true" />
-      <div
-        className={`bg-surface rounded-box border border-line ${maxWidth} w-full p-5 sm:p-6 relative max-h-[90vh] overflow-y-auto my-auto dialog-modal-card z-10`}
+export const Modal: React.FC<ModalProps> = ({ title, maxWidth, isBusy, onClose, children }) => (
+  <Dialog open onOpenChange={(isOpen) => !isOpen && !isBusy && onClose()}>
+    <DialogContent className={maxWidth}>
+      <DialogTitle className="font-display text-place font-black mb-5 pr-10">{title}</DialogTitle>
+      {children}
+      {/* 放在最後，打開視窗時才會先選到第一個欄位 */}
+      <DialogClose
+        disabled={isBusy}
+        render={<Button variant="ghost" size="icon" className="absolute top-3 right-3" aria-label="關閉" />}
       >
-        <Button
-          type="button"
-          onClick={onClose}
-          disabled={isBusy}
-          variant="ghost"
-          size="icon"
-          className="absolute top-3 right-3"
-          aria-label="關閉"
-        >
-          <X />
-        </Button>
-        <h3 className="font-display text-place font-black mb-5 pr-10">{title}</h3>
-        {children}
-      </div>
-    </div>,
-    document.body
-  );
+        <X />
+      </DialogClose>
+    </DialogContent>
+  </Dialog>
+);
 
 /** 執行存檔或刪除，並記錄進行中與錯誤狀態。成功後由外層關閉視窗。 */
 export function useSubmit() {
@@ -110,16 +96,36 @@ const CURRENCIES = [
   ['SGD', '新加坡幣'], ['MYR', '馬來西亞令吉'], ['USD', '美元'], ['EUR', '歐元'], ['GBP', '英鎊'], ['AUD', '澳幣'],
 ];
 
-export const CurrencySelect: React.FC<{ value: string; onChange: (currency: string) => void }> = ({ value, onChange }) => (
-  <select value={value} onChange={(e) => onChange(e.target.value)} className={FIELD_CLASS}>
-    {CURRENCIES.every(([code]) => code !== value) && <option value={value}>{value}</option>}
-    {CURRENCIES.map(([code, name]) => (
-      <option key={code} value={code}>
-        {name} {code}
-      </option>
-    ))}
-  </select>
+interface PickerProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+  className?: string;
+  'aria-label'?: string;
+}
+
+/** 下拉選單。 */
+export const Picker: React.FC<PickerProps> = ({ value, onChange, options, ...props }) => (
+  <Select items={options} value={value} onValueChange={(next) => onChange(next ?? '')}>
+    <SelectTrigger {...props} />
+    <SelectContent>
+      {options.map((option) => (
+        <SelectItem key={option.value} value={option.value}>
+          {option.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  </Select>
 );
+
+/** 選項的文字和值相同時使用。 */
+export const toOptions = (names: string[]) => names.map((name) => ({ value: name, label: name }));
+
+export const CurrencySelect: React.FC<{ value: string; onChange: (currency: string) => void }> = ({ value, onChange }) => {
+  const options = CURRENCIES.map(([code, name]) => ({ value: code, label: `${name} ${code}` }));
+  const isListed = options.some((option) => option.value === value);
+  return <Picker value={value} onChange={onChange} options={isListed ? options : [{ value, label: value }, ...options]} />;
+};
 
 interface TripFormModalProps {
   trip?: Trip; // 沒有代表新增
@@ -143,7 +149,6 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, canSetPlace,
   }));
   const bind = (key: keyof TripInput) => ({
     value: form[key],
-    className: FIELD_CLASS,
     onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
       setForm((prev) => ({ ...prev, [key]: e.target.value })),
   });
@@ -161,32 +166,32 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, canSetPlace,
         className="space-y-4"
       >
         <Field label="旅行名稱" required>
-          <input type="text" required pattern=".*\S.*" placeholder="如：桃園兩日遊" {...bind('name')} />
+          <Input type="text" required pattern=".*\S.*" placeholder="如：桃園兩日遊" {...bind('name')} />
         </Field>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="開始日期">
-            <input type="date" {...bind('startDate')} />
+            <Input type="date" {...bind('startDate')} />
           </Field>
           <Field label="結束日期">
-            <input type="date" min={form.startDate} {...bind('endDate')} />
+            <Input type="date" min={form.startDate} {...bind('endDate')} />
           </Field>
           <Field label="目的地">
-            <input type="text" {...bind('destination')} />
+            <Input type="text" {...bind('destination')} />
           </Field>
           <Field label="當地幣別">
             <CurrencySelect value={form.currency} onChange={(currency) => setForm((prev) => ({ ...prev, currency }))} />
           </Field>
         </div>
         <Field label="成員（包含自己，用逗號分隔）">
-          <input type="text" {...bind('members')} />
+          <Input type="text" {...bind('members')} />
         </Field>
         <Field label="封面圖片網址">
-          <input type="url" pattern="https://.*" placeholder="https://" {...bind('cover')} />
+          <Input type="url" pattern="https://.*" placeholder="https://" {...bind('cover')} />
         </Field>
         {canSetPlace ? (
           <>
             <Field label="座標（選填，沒填會依行程或目的地自動決定）">
-              <input type="text" placeholder="從 Google 地圖複製，如：25.03, 121.56" {...bind('location')} />
+              <Input type="text" placeholder="從 Google 地圖複製，如：25.03, 121.56" {...bind('location')} />
             </Field>
             <ColorPicker value={form.color} onChange={(color) => setForm((prev) => ({ ...prev, color }))} />
           </>
@@ -228,8 +233,7 @@ export const SpotFormModal: React.FC<SpotFormModalProps> = ({ spot, days, defaul
   const set = (key: keyof SpotInput, value: string | number) => setForm((prev) => ({ ...prev, [key]: value }));
   const bind = (key: Exclude<keyof SpotInput, 'travelMinutes'>) => ({
     value: form[key],
-    className: FIELD_CLASS,
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       set(key, e.target.value),
   });
 
@@ -243,64 +247,63 @@ export const SpotFormModal: React.FC<SpotFormModalProps> = ({ spot, days, defaul
         className="space-y-4"
       >
         <Field label="地點或活動" required>
-          <input type="text" required pattern=".*\S.*" placeholder="如：大溪老街" {...bind('name')} />
+          <Input type="text" required pattern=".*\S.*" placeholder="如：大溪老街" {...bind('name')} />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="日期">
-            <select {...bind('date')}>
-              {days.map((day) => (
-                <option key={day.key} value={day.key}>
-                  {day.key ? `${day.label} - ${day.dateStr}` : '未排日期'}
-                </option>
-              ))}
-              {days.every((day) => day.key) && <option value="">未排日期</option>}
-            </select>
+            <Picker
+              value={form.date}
+              onChange={(date) => set('date', date)}
+              options={[
+                ...days.map((day) => ({ value: day.key, label: day.key ? `${day.label} - ${day.dateStr}` : '未排日期' })),
+                ...(days.every((day) => day.key) ? [{ value: '', label: '未排日期' }] : []),
+              ]}
+            />
           </Field>
           <Field label="狀態">
-            <select {...bind('status')}>
-              <option value="確定">確定</option>
-              <option value={BACKUP_STATUS}>備案（有空再去）</option>
-            </select>
+            <Picker
+              value={form.status}
+              onChange={(status) => set('status', status)}
+              options={[
+                { value: '確定', label: '確定' },
+                { value: BACKUP_STATUS, label: '備案（有空再去）' },
+              ]}
+            />
           </Field>
           <Field label="開始時間">
-            <input type="time" {...bind('start')} />
+            <Input type="time" {...bind('start')} />
           </Field>
           <Field label="結束時間">
-            <input type="time" {...bind('end')} />
+            <Input type="time" {...bind('end')} />
           </Field>
           <Field label="類別">
-            <select {...bind('category')}>
-              {SPOT_CATEGORIES.map((category) => (
-                <option key={category}>{category}</option>
-              ))}
-            </select>
+            <Picker value={form.category} onChange={(category) => set('category', category)} options={toOptions(SPOT_CATEGORIES)} />
           </Field>
           <Field label="到下一站（分鐘）">
-            <input
+            <Input
               type="number"
               min="0"
               value={form.travelMinutes}
               onChange={(e) => set('travelMinutes', e.target.value === '' ? '' : Number(e.target.value))}
-              className={FIELD_CLASS}
             />
           </Field>
         </div>
 
         <Field label="地址">
-          <input type="text" placeholder="填了地址，地圖上的位置會更準" {...bind('address')} />
+          <Input type="text" placeholder="填了地址，地圖上的位置會更準" {...bind('address')} />
         </Field>
         <Field label="Google Maps 連結">
-          <input type="url" pattern="https://.*" placeholder="https://" {...bind('mapUrl')} />
+          <Input type="url" pattern="https://.*" placeholder="https://" {...bind('mapUrl')} />
         </Field>
         <Field label="說明">
-          <textarea rows={3} {...bind('description')} />
+          <Textarea rows={3} {...bind('description')} />
         </Field>
         <Field label="交通建議">
-          <input type="text" {...bind('transport')} />
+          <Input type="text" {...bind('transport')} />
         </Field>
         <Field label="圖片網址">
-          <input type="url" pattern="https://.*" placeholder="https://" {...bind('image')} />
+          <Input type="url" pattern="https://.*" placeholder="https://" {...bind('image')} />
         </Field>
 
         <FormActions isBusy={isBusy} error={error} onClose={onClose} />
@@ -354,7 +357,7 @@ export const DeleteModal: React.FC<DeleteModalProps> = ({ title, name, warning, 
             <span className="block text-small text-muted-foreground break-words">
               請輸入「<span className="font-bold text-ink">{name}</span>」來確認刪除
             </span>
-            <input
+            <Input
               type="text"
               autoFocus
               autoComplete="off"
@@ -362,7 +365,6 @@ export const DeleteModal: React.FC<DeleteModalProps> = ({ title, name, warning, 
               disabled={isBusy}
               value={typedName}
               onChange={(e) => setTypedName(e.target.value)}
-              className={FIELD_CLASS}
             />
           </label>
         )}
