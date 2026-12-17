@@ -118,6 +118,46 @@ function globeOnScreen(map: maplibregl.Map) {
   };
 }
 
+const PIN_RADIUS = 9; // 圓點加一點空隙
+const LABEL_HEIGHT = 24;
+const LABEL_SIDES = ['top', 'bottom', 'right', 'left'] as const;
+
+/** 目的地靠得很近時，把標籤換到圓點的其他邊，避免疊在一起。真的放不下就先收起標籤，只留圓點。 */
+function keepLabelsApart(map: maplibregl.Map, markers: maplibregl.Marker[]) {
+  const labels = markers.map((marker) => {
+    const element = marker.getElement();
+    return { marker, element, width: (element.firstElementChild as HTMLElement).offsetWidth };
+  });
+  const place = () => {
+    const visible = labels
+      .filter(({ element }) => element.style.opacity !== '0') // 轉到背面的不算
+      .map((label) => ({ ...label, ...map.project(label.marker.getLngLat()) }));
+    const labelBoxes: { left: number; right: number; top: number; bottom: number }[] = [];
+    const pinBoxes = visible.map(({ x, y, element }) => ({ element, left: x - PIN_RADIUS, right: x + PIN_RADIUS, top: y - PIN_RADIUS, bottom: y + PIN_RADIUS }));
+    for (const { element, width, x, y } of visible) {
+      const boxOf = (side: string) => {
+        const left = side === 'right' ? x + PIN_RADIUS : side === 'left' ? x - PIN_RADIUS - width : x - width / 2;
+        const top = side === 'top' ? y - PIN_RADIUS - LABEL_HEIGHT : side === 'bottom' ? y + PIN_RADIUS : y - LABEL_HEIGHT / 2;
+        return { left, right: left + width, top, bottom: top + LABEL_HEIGHT };
+      };
+      const isClear = (side: string, others: typeof labelBoxes) => {
+        const box = boxOf(side);
+        return others.every((other) => box.left >= other.right || box.right <= other.left || box.top >= other.bottom || box.bottom <= other.top);
+      };
+      const current = element.dataset.side || 'top'; // 原本的位置還能用就不換，才不會一直跳
+      const sides = current === 'none' ? LABEL_SIDES : [current, ...LABEL_SIDES];
+      const otherPins = pinBoxes.filter((pin) => pin.element !== element);
+      const side =
+        sides.find((name) => isClear(name, [...labelBoxes, ...otherPins])) || sides.find((name) => isClear(name, labelBoxes));
+      element.dataset.side = side || 'none';
+      if (side) labelBoxes.push(boxOf(side));
+    }
+  };
+  place();
+  map.on('move', place);
+  return () => map.off('move', place);
+}
+
 /** 開場的地球。不支援 WebGL 時只會留白，flyTo 會直接抵達。 */
 export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, frameRef, coordsRef }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -226,7 +266,11 @@ export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, f
       element.append(name);
       return new maplibregl.Marker({ element, opacityWhenCovered: '0' }).setLngLat(toLngLat(point)).addTo(map);
     });
-    return () => markers.forEach((marker) => marker.remove());
+    const stop = keepLabelsApart(map, markers);
+    return () => {
+      stop();
+      markers.forEach((marker) => marker.remove());
+    };
   }, [pins]);
 
   useImperativeHandle(ref, () => ({
