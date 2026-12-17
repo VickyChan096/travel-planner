@@ -163,7 +163,7 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
     <div className="min-h-screen bg-page flex flex-col font-body text-ink selection:bg-invert selection:text-on-invert">
       <Header currentTab={currentTab} onSelectTab={setCurrentTab} data={data} isOwner={app.isOwner} onLeave={onLeave} />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-36">
         {app.error && (
           <p role="alert" className="alert-text mb-6">
             {app.error}。目前顯示的是上次讀到的資料。

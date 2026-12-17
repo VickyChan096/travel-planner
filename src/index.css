@@ -1,20 +1,13 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
-:root {
-  --brand: #1f7766;
-  --brand-hover: #175d50;
-  --brand-light: #f0f7f5;
-  --brand-border: #1f776633;
-}
-
 /* User requirement: Minimum font size 14px */
 html, body {
   font-family: var(--type-body);
   font-size: 14px;
   line-height: 1.5;
-  color: #1e293b;
-  background-color: #f8fafc;
+  color: var(--ink);
+  background-color: var(--page);
 }
 
 /* Prevent iOS Safari from auto-zooming into inputs when focused (iOS zooms in if font-size < 16px) */
@@ -45,32 +38,6 @@ select {
 .text-\[13px\] {
   font-size: 14px !important;
   line-height: 1.4 !important;
-}
-
-/* Brand styling utilities for #1f7766 */
-.bg-brand {
-  background-color: #1f7766;
-}
-
-.bg-brand-hover:hover {
-  background-color: #175d50;
-}
-
-.text-brand {
-  color: #1f7766;
-}
-
-.border-brand {
-  border-color: #1f7766;
-}
-
-.bg-brand-light {
-  background-color: #f0f7f5;
-}
-
-.focus-brand:focus {
-  outline: none;
-  border-color: #1f7766;
 }
 
 /* 按鈕：主要（反白）、次要（外框）、文字 */
