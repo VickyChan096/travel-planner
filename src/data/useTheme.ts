@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 
 export type Theme = 'day' | 'night';
-export type ThemeChoice = 'auto' | Theme;
 
 const THEME_KEY = 'trip_app_theme';
 
@@ -10,30 +9,32 @@ const themeNow = (): Theme => {
   return hour >= 6 && hour < 18 ? 'day' : 'night';
 };
 
-function readChoice(): ThemeChoice {
+function readChoice(): Theme | null {
   try {
-    const saved = localStorage.getItem(THEME_KEY);
+    const saved = sessionStorage.getItem(THEME_KEY);
     if (saved === 'day' || saved === 'night') return saved;
   } catch {}
-  return 'auto';
+  return null;
 }
 
-/** 白天或夜晚。預設依照裝置時間，也可以手動指定。 */
+/** 地球的白天或夜晚。預設依照裝置時間，手動切換只維持到關閉分頁。 */
 export function useTheme() {
   const [choice, setChoice] = useState(readChoice);
   const [clock, setClock] = useState(themeNow);
+  const theme = choice ?? clock;
 
   useEffect(() => {
     const timer = setInterval(() => setClock(themeNow()), 60_000);
     return () => clearInterval(timer);
   }, []);
 
-  const choose = (next: ThemeChoice) => {
+  const toggle = () => {
+    const next = theme === 'day' ? 'night' : 'day';
     setChoice(next);
     try {
-      localStorage.setItem(THEME_KEY, next);
+      sessionStorage.setItem(THEME_KEY, next);
     } catch {}
   };
 
-  return { theme: choice === 'auto' ? clock : choice, choice, choose };
+  return { theme, toggle };
 }

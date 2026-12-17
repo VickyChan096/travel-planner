@@ -17,14 +17,17 @@ const PALETTES = {
 const LABEL: ExpressionSpecification = ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name:zh'], ['get', 'name']];
 const MAIN_ROADS: ExpressionSpecification = ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]];
 
-/** 圖磚在換日線和北極的邊緣會被畫成海岸線，用海的顏色蓋掉。 */
-const SEAMS: GeoJSON.MultiLineString = {
-  type: 'MultiLineString',
-  coordinates: [
-    Array.from({ length: 30 }, (_, i) => [180, -17 - i * 2]),
-    Array.from({ length: 73 }, (_, i) => [-180 + i * 5, 85.04]),
-  ],
+/** 圖磚在換日線的邊緣會被畫成海岸線，用海的顏色蓋掉。 */
+const SEAM: GeoJSON.LineString = {
+  type: 'LineString',
+  coordinates: Array.from({ length: 35 }, (_, i) => [180, Math.max(-84.4, -17 - i * 2)]),
 };
+
+/** 圖磚只到緯度 85 度。最後一圈填滿，北極才不會有圓線、南極才不會缺一角。 */
+const polarRing = (from: number, to: number): GeoJSON.Polygon => ({
+  type: 'Polygon',
+  coordinates: [[[-180, from], [180, from], [180, to], [-180, to], [-180, from]]],
+});
 
 export function globeStyle(theme: Theme): StyleSpecification {
   const c = PALETTES[theme];
@@ -46,7 +49,9 @@ export function globeStyle(theme: Theme): StyleSpecification {
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: {
       omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
-      seams: { type: 'geojson', data: SEAMS },
+      seam: { type: 'geojson', data: SEAM },
+      northPole: { type: 'geojson', data: polarRing(84.4, 85.06) },
+      southPole: { type: 'geojson', data: polarRing(-84.4, -85.06) },
     },
     layers: [
       { id: 'land', type: 'background', paint: { 'background-color': c.land } },
@@ -66,7 +71,9 @@ export function globeStyle(theme: Theme): StyleSpecification {
         filter: ['in', ['get', 'class'], ['literal', ['ocean', 'lake']]],
         paint: { 'line-color': c.coast, 'line-width': ['interpolate', ['linear'], ['zoom'], 0, 0.6, 6, 1, 12, 0.6] },
       },
-      { id: 'seams', type: 'line', source: 'seams', maxzoom: 6, paint: { 'line-color': c.sea, 'line-width': 5 } },
+      { id: 'seam', type: 'line', source: 'seam', maxzoom: 6, paint: { 'line-color': c.sea, 'line-width': 5 } },
+      { id: 'north-pole', type: 'fill', source: 'northPole', maxzoom: 6, paint: { 'fill-color': c.sea, 'fill-antialias': false } },
+      { id: 'south-pole', type: 'fill', source: 'southPole', maxzoom: 6, paint: { 'fill-color': c.ice, 'fill-antialias': false } },
       {
         id: 'road-edge', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 9, filter: MAIN_ROADS,
         layout: { 'line-cap': 'round', 'line-join': 'round' },

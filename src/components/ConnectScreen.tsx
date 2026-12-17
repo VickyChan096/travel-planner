@@ -51,8 +51,10 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ invite, canAutoCon
       className="space-y-5"
     >
       <div>
-        <h1 className="font-display text-title font-black text-balance">{invite ? '加入旅行' : '下一站，去哪裡？'}</h1>
-        <p className="mt-1 text-muted">{
+        <h1 className="start-title">
+          <span>Travel</span> <span>Planner</span>
+        </h1>
+        <p className="text-small tablet:text-body leading-normal text-balance">{
           !invite
             ? '行程和記帳都存在你自己的 Google 試算表'
             : onCancel

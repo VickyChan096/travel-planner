@@ -44,6 +44,7 @@
   --type-body: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; /* 內文、按鈕、表單 */
   --type-display: var(--type-body); /* 大標、地點名稱、大數字 */
   --type-note: var(--type-body); /* 旅伴寫的話 */
+  --type-masthead: 'Bodoni Moda', Didot, 'Times New Roman', serif; /* 只給開場的英文刊名 */
 
   /* 字級（手機版的大數字和大標在下方另訂），最小 14px。用 px 是因為 index.css 把 1rem 設成 14px */
   --size-figure: 130px; /* 第幾天的大數字 */
@@ -140,6 +141,10 @@
   --text-body--line-height: 1.75;
   --text-small: var(--size-small);
   --text-small--line-height: 1.6;
+
+  /* 三種版面：手機（不加前綴）、平板 tablet: 640px 起、桌機 desktop: 1100px 起 */
+  --breakpoint-tablet: 40rem;
+  --breakpoint-desktop: 68.75rem;
 
   --radius-box: var(--corner-box);
   --radius-button: var(--corner-button);
