@@ -8,15 +8,17 @@ import { ChecklistView } from './components/ChecklistView';
 import { ConnectScreen } from './components/ConnectScreen';
 import { ExpenseTracker } from './components/ExpenseTracker';
 import { Header } from './components/Header';
+import { TripRail } from './components/TripRail';
+import './components/trip-desk.css';
+import { buildDays } from './data/tripView';
 import { ItineraryView } from './components/ItineraryView';
-import { LeaveModal } from './components/Modals';
+import { LeaveModal, TripFormModal } from './components/Modals';
 import { StartScreen } from './components/StartScreen';
 import { TripListScreen } from './components/TripListScreen';
 import { NavigationTab } from './types';
 import { Button } from '@/components/ui/button';
 import { ArrowUp, ExternalLink, Map, RefreshCw } from 'lucide-react';
 
-const FADE_MS = 500; // 抵達後淡出地球的時間，要和 globe.css 一致
 
 export default function App() {
   const app = useTrips();
@@ -56,7 +58,6 @@ export default function App() {
   const arrive = () => {
     setArrivedId(tripId);
     setIsFadingOut(true);
-    setTimeout(() => setIsFadingOut(false), FADE_MS);
   };
 
   // 有座標的旅行標在地球上；出發後只留這一趟
@@ -154,6 +155,7 @@ export default function App() {
           }
           isFadingOut={hasArrived}
           onArrive={arrive}
+          onLeft={() => setIsFadingOut(false)}
         >
           {panel}
         </StartScreen>
@@ -180,17 +182,38 @@ interface TripScreenProps {
 
 const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
   const [currentTab, setCurrentTab] = useState<NavigationTab>('itinerary');
+  const [dayKey, setDayKey] = useState<string | null>(null);
+  const [isEditingTrip, setIsEditingTrip] = useState(false);
+  const days = useMemo(() => buildDays(data), [data]);
+  const activeDayKey = days.some((day) => day.key === dayKey) ? dayKey! : days[0].key;
   const color = tripColor(data.trip);
+
+  // 桌機版左欄切天數：回到行程分頁
+  const selectDay = (key: string) => {
+    setDayKey(key);
+    setCurrentTab('itinerary');
+  };
   const links = data.links.filter((link) => /^https?:\/\//i.test(link.url));
 
   return (
     <div
-      className="min-h-screen bg-page flex flex-col font-body text-ink selection:bg-invert selection:text-on-invert"
-      style={color ? ({ '--trip': color } as React.CSSProperties) : undefined}
+      className="trip-desk min-h-screen bg-page flex flex-col desktop:grid desktop:grid-cols-[292px_minmax(0,1fr)] desktop:items-start font-body text-ink selection:bg-invert selection:text-on-invert"
+      style={color ? ({ '--trip': color, '--trip-fill': color } as React.CSSProperties) : undefined}
     >
       <Header currentTab={currentTab} onSelectTab={setCurrentTab} data={data} isOwner={app.isOwner} onLeave={onLeave} />
+      <TripRail
+        data={data}
+        currentTab={currentTab}
+        onSelectTab={setCurrentTab}
+        days={days}
+        activeDayKey={activeDayKey}
+        onSelectDay={selectDay}
+        isOwner={app.isOwner}
+        onLeave={onLeave}
+        onEdit={() => setIsEditingTrip(true)}
+      />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-36">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 desktop:px-10 desktop:mx-0 desktop:max-w-[1360px] pt-6 sm:pt-8 desktop:pt-9 pb-36">
         {app.error && (
           <p role="alert" className="alert-text mb-6">
             {app.error}。目前顯示的是上次讀到的資料。
@@ -206,6 +229,8 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
             onDeleteSpot={(spot) => app.deleteItem('spots', spot)}
             isOwner={app.isOwner}
             onImport={(content) => app.importTrip(content, data.trip.id)}
+            selectedKey={activeDayKey}
+            onSelectDay={setDayKey}
           />
         )}
 
@@ -231,6 +256,18 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
           />
         )}
       </main>
+
+      {isEditingTrip && (
+        <TripFormModal
+          trip={data.trip}
+          canSetPlace={app.canSetPlace}
+          onClose={() => setIsEditingTrip(false)}
+          onSave={async (item) => {
+            await app.saveTrip(item, data.trip);
+            setIsEditingTrip(false);
+          }}
+        />
+      )}
 
       {createPortal(
           <div className="fixed bottom-6 right-6 z-[990] flex flex-col items-center gap-[12px] pointer-events-auto">

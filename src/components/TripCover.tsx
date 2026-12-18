@@ -20,3 +20,19 @@ export const TripCover: React.FC<{ trip: Trip; isSmall?: boolean }> = ({ trip, i
     </span>
   );
 };
+
+/** 選旅行清單用的小郵票：有封面就放照片，沒有就放名稱第一個字。 */
+export const TripStamp: React.FC<{ trip: Trip }> = ({ trip }) => {
+  const [brokenUrl, setBrokenUrl] = useState('');
+  return (
+    <span className="trip-stamp" aria-hidden="true">
+      <span className="trip-stamp-paper">
+        {trip.cover && trip.cover !== brokenUrl ? (
+          <img src={trip.cover} alt="" referrerPolicy="no-referrer" onError={() => setBrokenUrl(trip.cover)} />
+        ) : (
+          <span>{Array.from(trip.name)[0]}</span>
+        )}
+      </span>
+    </span>
+  );
+};

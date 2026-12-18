@@ -29,6 +29,14 @@ export function tripDates({ startDate, endDate }: Trip): string {
   return endDate && endDate !== startDate ? `${shortDate(startDate)} - ${shortDate(endDate)}` : shortDate(startDate);
 }
 
+/** 選旅行清單用的完整日期，例如 2027/04/03 – 04/05；跨年時結束日也寫年份。 */
+export function tripDateRange({ startDate, endDate }: Trip): string {
+  if (!startDate) return '日期未定';
+  const full = (date: string) => date.replaceAll('-', '/');
+  if (!endDate || endDate === startDate) return full(startDate);
+  return `${full(startDate)} – ${endDate.slice(0, 4) === startDate.slice(0, 4) ? full(endDate).slice(5) : full(endDate)}`;
+}
+
 function datesBetween(start: string, end: string): string[] {
   if (!start) return [];
   const count = Math.min(MAX_DAYS, Math.max(0, (parseDate(end || start) - parseDate(start)) / DAY_MS) + 1);

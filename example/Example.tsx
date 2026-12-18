@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState } from 'react';
-import { ChevronDown, Edit3, Eye, Layers, LayoutList, Plus, RefreshCw, RotateCcw, Trash2, X } from 'lucide-react';
+import { ChevronDown, Edit3, Ellipsis, Eye, Layers, LayoutList, Plus, RefreshCw, RotateCcw, Trash2, UserPlus, X } from 'lucide-react';
 import { Copied, Demo, Section } from './parts';
 import { DATA } from './data';
 import { ChecklistFormModal } from '../src/components/ChecklistFormModal';
@@ -17,10 +17,11 @@ import { SpotBadge, SpotCard } from '../src/components/SpotCard';
 import { SyncStatus } from '../src/components/SyncStatus';
 import { TicketPanel } from '../src/components/TicketPanel';
 import { useToast } from '../src/components/Toast';
-import { TripCover } from '../src/components/TripCover';
+import { TripCover, TripStamp } from '../src/components/TripCover';
 import { buildDays } from '../src/data/tripView';
 import { Button } from '../src/components/ui/button';
 import { Checkbox } from '../src/components/ui/checkbox';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../src/components/ui/dropdown-menu';
 import { Input } from '../src/components/ui/input';
 import { Textarea } from '../src/components/ui/textarea';
 import { NavigationTab } from '../src/types';
@@ -276,6 +277,16 @@ export function Example() {
               </Field>
               <Field label="CurrencySelect 幣別"><CurrencyDemo /></Field>
             </div>
+            <Demo name="DropdownMenu" note="選旅行清單的「⋯」，收納其他操作">
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label="其他操作" />}><Ellipsis /></DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem><UserPlus />複製邀請</DropdownMenuItem>
+                  <DropdownMenuItem><Edit3 />編輯</DropdownMenuItem>
+                  <DropdownMenuItem><Trash2 />刪除</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </Demo>
             <Demo name="篩選用的小選單" note="記帳頁的類別">
               <PickerDemo options={['全類別', '餐飲', '交通']} className="w-auto" />
             </Demo>
@@ -320,7 +331,8 @@ export function Example() {
 
           <Section id="badge" title="Badge 編號與封面">
             <Demo name="SpotBadge" note="行程編號，沒有編號的是備案"><SpotBadge label="1" /><SpotBadge label="12" /><SpotBadge /></Demo>
-            <Demo name="TripCover" note="旅行封面有兩種大小，沒有圖就顯示第一個字"><TripCover trip={DATA.trip} /><TripCover trip={DATA.trip} isSmall /></Demo>
+            <Demo name="TripStamp" note="選旅行清單的小郵票，有封面就放照片"><TripStamp trip={{ ...DATA.trip, cover: DATA.spots[0].image }} /><TripStamp trip={DATA.trip} /></Demo>
+            <Demo name="TripCover" note="頁首的旅行封面，有兩種大小，沒有圖就顯示第一個字"><TripCover trip={DATA.trip} /><TripCover trip={DATA.trip} isSmall /></Demo>
           </Section>
 
           <Section id="message" title="Message 訊息與讀取">

@@ -1,10 +1,12 @@
 import React, { lazy, Suspense, useState } from 'react';
 import { inviteLink, Trip, TripImport, TripInput } from '../data/tripApi';
-import { tripDates } from '../data/tripView';
+import { tripDateRange } from '../data/tripView';
 import { DeleteModal, TripFormModal } from './Modals';
-import { TripCover } from './TripCover';
+import { TripStamp } from './TripCover';
+import { useToast } from './Toast';
 import { Button } from '@/components/ui/button';
-import { Check, ChevronRight, Edit3, FileText, LogOut, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Edit3, Ellipsis, FileText, LogOut, Plus, RefreshCw, Trash2, UserPlus } from 'lucide-react';
 
 const TripFileModal = lazy(() => import('./TripFileModal'));
 
@@ -36,19 +38,17 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
   onImport,
   onDisconnect,
 }) => {
-  const [copiedId, setCopiedId] = useState('');
+  const [toast, showToast] = useToast();
   const [deleting, setDeleting] = useState<Trip | null>(null);
   const [editing, setEditing] = useState<Trip | 'new' | null>(null);
   const [isFileOpen, setIsFileOpen] = useState(false);
-  const linkClass = 'min-h-[32px] flex items-center gap-1.5 text-small underline-offset-4 hover:underline cursor-pointer';
   const visibleTrips = trips.filter((trip) => !trip.archived);
 
   const copyInvite = async (trip: Trip) => {
     const code = trip.inviteCode || '';
     const link = inviteLink({ url: scriptUrl, code });
     await navigator.clipboard.writeText(`一起規劃「${trip.name}」，打開連結就可以加入：\n${link}\n如果需要邀請碼：${code}`);
-    setCopiedId(trip.id);
-    setTimeout(() => setCopiedId(''), 2500);
+    showToast('已複製邀請，貼給旅伴吧');
   };
 
   return (
@@ -69,33 +69,36 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
 
       <ul className="start-list divide-y divide-line">
         {visibleTrips.map((trip) => (
-          <li key={trip.id} className="pt-2.5">
-            <button type="button" onClick={() => onOpen(trip.id)} className="group w-full flex items-center gap-3 text-left cursor-pointer">
-              <TripCover trip={trip} isSmall />
-              <span className="flex-1 min-w-0">
-                <span className="block text-body leading-snug font-medium truncate group-hover:underline underline-offset-4">
-                  {trip.name}
-                </span>
-                <span className="block text-small text-muted-foreground truncate">
-                  {[tripDates(trip), trip.destination, trip.members.join('、')].filter(Boolean).join('・')}
+          <li key={trip.id} className="flex items-center gap-2">
+            <button type="button" onClick={() => onOpen(trip.id)} className="group flex-1 min-w-0 flex items-center gap-4 py-3 text-left cursor-pointer">
+              <TripStamp trip={trip} />
+              <span className="min-w-0">
+                <span className="trip-name block truncate group-hover:underline underline-offset-4 decoration-1">{trip.name}</span>
+                <span className="block truncate text-muted-foreground">
+                  <span className="trip-dates">{tripDateRange(trip)}</span>
+                  {trip.members.length > 0 && <span className="text-small">・{trip.members.join('、')}</span>}
                 </span>
               </span>
-              <ChevronRight className="w-4 h-4 shrink-0" />
             </button>
-            <div className="flex items-center justify-end gap-5">
-              <button type="button" onClick={() => copyInvite(trip)} className={linkClass}>
-                {copiedId === trip.id ? <Check className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}
-                {copiedId === trip.id ? '已複製，貼給旅伴吧' : '複製邀請'}
-              </button>
-              <button type="button" onClick={() => setEditing(trip)} className={linkClass} aria-label={`編輯${trip.name}`}>
-                <Edit3 className="w-3.5 h-3.5" />
-                編輯
-              </button>
-              <button type="button" onClick={() => setDeleting(trip)} className={linkClass} aria-label={`刪除${trip.name}`}>
-                <Trash2 className="w-3.5 h-3.5" />
-                刪除
-              </button>
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="icon" className="-mr-3 desktop:-mr-2" aria-label={`${trip.name}的其他操作`} />}>
+                <Ellipsis />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuItem onClick={() => copyInvite(trip)}>
+                  <UserPlus />
+                  複製邀請
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setEditing(trip)}>
+                  <Edit3 />
+                  編輯
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setDeleting(trip)}>
+                  <Trash2 />
+                  刪除
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </li>
         ))}
       </ul>
@@ -135,6 +138,8 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
           匯入行程
         </Button>
       </div>
+
+      {toast}
 
       {editing && (
         <TripFormModal

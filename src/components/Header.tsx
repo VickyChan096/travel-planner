@@ -52,7 +52,7 @@ export const Header: React.FC<HeaderProps> = ({ currentTab, onSelectTab, data, i
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-page border-b border-line font-body text-ink">
+    <header className="sticky top-0 z-40 bg-page border-b border-line font-body text-ink desktop:hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-3 h-[72px] sm:h-20">
           <div className="flex items-center gap-3 min-w-0">

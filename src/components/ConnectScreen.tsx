@@ -52,7 +52,7 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ invite, canAutoCon
       }}
       className="space-y-5"
     >
-      <div>
+      <div className="start-connect-head">
         <h1 className="start-title">
           <span>Travel</span> <span>Planner</span>
         </h1>
@@ -99,7 +99,7 @@ export const ConnectScreen: React.FC<ConnectScreenProps> = ({ invite, canAutoCon
             onClick={() => setIsCodeVisible(!isCodeVisible)}
             variant="ghost"
             size="icon"
-            className="absolute right-0 bottom-0"
+            className="absolute right-0 bottom-[3px] size-[38px] desktop:size-8" // 留出底線（聚焦時 3px 粗）的位置，不蓋到線
             title={isCodeVisible ? '隱藏' : '顯示'}
             aria-label={isCodeVisible ? '隱藏通行碼' : '顯示通行碼'}
           >
