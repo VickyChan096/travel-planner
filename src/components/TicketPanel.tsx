@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Modal } from './Modals';
 import { Ticket } from '../data/tripApi';
 import { shortDate, sortTickets, ticketDuration } from '../data/tripView';
 import { Bus, ChevronDown, LucideIcon, Plane, Ship, Ticket as TicketIcon, TrainFront } from 'lucide-react';
@@ -61,5 +62,78 @@ export const TicketPanel: React.FC<{ tickets: Ticket[] }> = ({ tickets }) => {
         </div>
       )}
     </section>
+  );
+};
+
+/** 捲動後固定在上方的精簡版：當天票券的時間和路線 */
+export const DayTickets: React.FC<{ tickets: Ticket[] }> = ({ tickets }) => (
+  <ul className="flex gap-6 min-w-0">
+    {sortTickets(tickets).map((ticket) => (
+      <li key={ticket.id} className="min-w-0">
+        <span className="block font-display text-body font-black leading-snug">
+          {ticket.departure || '--:--'} → {ticket.arrival || '--:--'}
+        </span>
+        <span className="block text-small text-muted-foreground truncate">
+          {ticket.from} → {ticket.to}
+        </span>
+      </li>
+    ))}
+  </ul>
+);
+
+/** 一張紙票券：左邊是時間和路線，右邊存根是班次 */
+const TicketCard: React.FC<{ ticket: Ticket; isLarge?: boolean }> = ({ ticket, isLarge }) => (
+  <span className={`ticket-card ${isLarge ? 'is-large' : ''}`}>
+    <span className="ticket-body">
+      <span className="block text-small text-muted-foreground truncate">
+        {[ticket.kind, ticket.type, isLarge && ticket.date && shortDate(ticket.date)].filter(Boolean).join('・')}
+      </span>
+      <span className={`block font-display font-black leading-snug ${isLarge ? 'text-place' : 'text-note'}`}>
+        {ticket.departure || '--:--'} → {ticket.arrival || '--:--'}
+      </span>
+      <span className="block text-small text-muted-foreground truncate">
+        {ticket.from} → {ticket.to}
+        {isLarge && ticketDuration(ticket) && `・${ticketDuration(ticket)}`}
+      </span>
+    </span>
+    <span className="ticket-stub">
+      {ticket.number || ticket.type}
+      {isLarge && ticket.company && <span className="block font-normal text-muted-foreground">{ticket.company}</span>}
+    </span>
+  </span>
+);
+
+/** 桌機版：當天的票券疊在標題右邊，點開看全部 */
+export const TicketStack: React.FC<{ tickets: Ticket[]; dayLabel: string }> = ({ tickets, dayLabel }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const sorted = sortTickets(tickets);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        title="查看當天的交通票券"
+        aria-label={`查看${dayLabel}的 ${tickets.length} 張交通票券`}
+        className="ticket-stack cursor-pointer"
+        style={{ '--count': Math.min(tickets.length, 3) } as React.CSSProperties}
+      >
+        {sorted.slice(0, 3).map((ticket, index) => (
+          <span key={ticket.id} className="ticket-layer" style={{ '--i': index } as React.CSSProperties} aria-hidden={index > 0}>
+            <TicketCard ticket={ticket} />
+          </span>
+        ))}
+      </button>
+      {isOpen && (
+        <Modal title={`${dayLabel}的交通票券（${tickets.length} 張）`} maxWidth="max-w-xl" isBusy={false} onClose={() => setIsOpen(false)}>
+          <ul className="space-y-4">
+            {sorted.map((ticket) => (
+              <li key={ticket.id} className="ticket">
+                <TicketCard ticket={ticket} isLarge />
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
+    </>
   );
 };

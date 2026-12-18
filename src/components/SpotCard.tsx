@@ -138,7 +138,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
   return (
     <article
       id={`spot-${spot.id}`}
-      className="grid sm:grid-cols-[116px_minmax(0,1fr)] lg:grid-cols-[140px_minmax(0,5fr)_minmax(0,6fr)] gap-x-6 lg:gap-x-10 gap-y-3 py-8 border-t border-line first-of-type:border-t-0 scroll-mt-36 sm:scroll-mt-40"
+      className="grid sm:grid-cols-[116px_minmax(0,1fr)] lg:grid-cols-[140px_minmax(0,5fr)_minmax(0,6fr)] desktop:grid-cols-[88px_minmax(0,1fr)] gap-x-6 lg:gap-x-10 desktop:gap-x-6 gap-y-3 py-8 border-t border-line first-of-type:border-t-0 scroll-mt-36 sm:scroll-mt-40 desktop:scroll-mt-[100px]"
     >
       <div className="flex sm:flex-col items-center sm:items-start gap-x-3 gap-y-1 text-small text-muted-foreground">
         <SpotBadge label={isBackup ? undefined : String(number)} />
@@ -152,7 +152,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
           type="button"
           data-allow-swipe
           onClick={() => onOpenImage({ url: spot.image, title: spot.name })}
-          className="sm:col-start-2 lg:col-start-3 lg:row-start-1 self-start w-full aspect-[3/2] overflow-hidden rounded-box bg-subtle cursor-zoom-in"
+          className="sm:col-start-2 lg:col-start-3 lg:row-start-1 desktop:col-start-2 desktop:row-start-2 self-start w-full aspect-[3/2] overflow-hidden rounded-box bg-subtle cursor-zoom-in"
           aria-label={`放大${spot.name}的照片`}
         >
           <img

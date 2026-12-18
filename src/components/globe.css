@@ -20,30 +20,75 @@
   --gap-top: 54px; /* 上面多留一點放白天夜晚按鈕 */
   --mat: 14px; /* 圖片到頁緣 */
   --plate: 36dvh; /* 單獨一頁時的圖片高度 */
+  --ink-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 2.5'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px; /* 細小的斑駁，像油墨印在紙上不均勻 */
+  --ink-grain-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.5 2.9'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px; /* 大標用，斑點少一點 */
 }
 .start-view[data-theme='night'] { --space: #000000; }
-.start-screen.is-leaving { opacity: 0; transition: opacity 0.5s; } /* 時間要和 App.tsx 的 FADE_MS 一致 */
+.start-screen.is-leaving { opacity: 0; transition: opacity 0.45s; } /* 時間要和 StartScreen 的 FADE_MS 一致 */
+/* 降落：牆面先拿掉，露出後面的行程頁；地圖縮進行程頁的地圖框，再淡掉 */
+.start-screen.is-landing { background: none; }
+.start-screen.is-landing > :not(.start-view) { visibility: hidden; }
 .start-screen :focus-visible:not(input) { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* 手札：一塊貼地球，一塊寫字 */
 .start-card {
   position: absolute; inset: var(--gap-top) var(--gap) var(--gap); display: flex; flex-direction: column-reverse;
   --page-corner: 6px;
+  --paper: url('../assets/paper.webp') 0 0 / 512px; /* 書頁的紙紋，圖是 1024px，縮一半在高解析螢幕上才清楚 */
+  --glow: radial-gradient(ellipse 70% 75% at 0 0, rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.5) 40%, transparent 75%); /* 光從左上來，左上角比較亮 */
 }
 .start-card::before, .start-card::after {
-  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--page-corner); background-color: var(--page);
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: var(--page-corner); background: var(--glow), var(--paper), var(--page);
+}
+/* 書頁底下一疊參差的紙：每張往右下錯開一點，紙和紙之間有細細的暗縫 */
+.start-pages {
+  position: absolute; inset: 0; z-index: -1; border-radius: var(--page-corner); background: #ececec;
+  box-shadow:
+    1px 0.5px 0 #d2d2d2, 1.8px 1px 0 #f1f1f1, 2.6px 1.4px 0 #cdcdcd, 3.5px 1.9px 0 #ededed,
+    4.3px 2.3px 0 #c9c9c9, 5.2px 2.8px 0 #e8e8e8, 6px 3.2px 0 #c4c4c4, 6.9px 3.7px 0 #e3e3e3,
+    7.7px 4.1px 0 #bdbdbd;
+}
+/*
+ * 夾在書底下的兩張照片，從左邊露出一截。陰影都畫在圖裡（桌面的影子、兩張之間、書壓著的暗影），不再另外加。
+ * 大小和墨鏡同一個比例（照片本身約佔圖寬 71%），稍微歪一點。圖裡書的暗影在寬度 36%～51% 之間變深，書邊壓在 46%。
+ * 書離螢幕邊比較近時，照片左邊會跑出螢幕外，像擺在桌上超出畫面。只在桌機出現
+ */
+.start-photo {
+  position: absolute; z-index: -1; display: none; bottom: calc(20% + 20px); left: calc(var(--book-width) * -0.345 * 0.46 + 36px);
+  width: calc(var(--book-width) * 0.345); aspect-ratio: 900 / 631; rotate: -10deg;
+  background: url('../assets/photo.webp') center / 100% 100% no-repeat;
+}
+/* 索引標籤：純裝飾，夾在書頁和書的影子之間，只把左邊一點點藏在書頁底下。只在桌機出現 */
+.start-tabs {
+  position: absolute; z-index: -1; left: 100%; top: calc(14% - 40px); display: none; margin-left: -6px;
+  width: 47px; aspect-ratio: 156 / 1020; background: url('../assets/tabs.webp') 0 0 / 100% 100% no-repeat;
 }
 /* 影子落在右下方。全站不用陰影，只有登入和選旅行的畫面例外 */
 .start-card::before {
   translate: 2px 3px; filter: brightness(0.86);
+  /* 影子的顏色取自拍立得圖裡的影子：偏暖的深灰褐 */
   box-shadow:
-    1px 2px 3px rgb(0 0 0 / calc(var(--shade) * 0.7)),
-    8px 12px 18px rgb(0 0 0 / calc(var(--shade) * 0.5)),
-    28px 34px 54px rgb(0 0 0 / calc(var(--shade) * 0.75)),
-    64px 64px 110px rgb(0 0 0 / calc(var(--shade) * 0.6));
+    1px 2px 3px rgb(38 33 26 / calc(var(--shade) * 0.7)),
+    8px 12px 18px rgb(38 33 26 / calc(var(--shade) * 0.5)),
+    28px 34px 54px rgb(38 33 26 / calc(var(--shade) * 0.75)),
+    64px 64px 110px rgb(38 33 26 / calc(var(--shade) * 0.6));
 }
 .start-frame { flex: none; height: var(--plate); margin: var(--mat); }
-.start-panel { flex: 1; min-height: 0; display: flex; overflow: hidden auto; padding: 32px 20px 16px; }
+.start-panel { flex: 1; min-height: 0; position: relative; display: flex; overflow: hidden auto; padding: 32px 20px 16px; }
+/* 讀取中的三個點：貼著字的底線，一顆一顆出現，三顆都出來後重來 */
+.loading-dots > span {
+  display: inline-block; width: 0.16em; height: 0.16em; margin-left: 0.18em; border-radius: 50%; background: currentColor;
+  vertical-align: baseline; opacity: 0; animation: 1.6s steps(1, end) infinite;
+}
+.loading-dots > span:nth-child(1) { animation-name: loading-dot-1; }
+.loading-dots > span:nth-child(2) { animation-name: loading-dot-2; }
+.loading-dots > span:nth-child(3) { animation-name: loading-dot-3; }
+@keyframes loading-dot-1 { 0% { opacity: 0; } 25%, 100% { opacity: 1; } }
+@keyframes loading-dot-2 { 0%, 25% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes loading-dot-3 { 0%, 50% { opacity: 0; } 75%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .loading-dots > span { animation: none; opacity: 1; } }
+/* 出發時的「前往…」：放在左頁正中間，鐵灰色 */
+.start-message { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: var(--invert); }
 .start-panel-content { width: 100%; max-height: 100%; margin: 0 auto auto; display: flex; flex-direction: column; }
 .start-panel-content > * { flex: none; }
 /* 清單上下的留白看起來要一樣；下面的按鈕沒有自帶空隙，所以多留一點 */
@@ -62,36 +107,59 @@
   .start-panel-content > .start-list { scrollbar-gutter: stable; margin-right: -26px; }
 }
 
+/* 清單：名稱字距寬一點 */
+.trip-name { font-size: 20px; line-height: 1.35; font-weight: 700; letter-spacing: 0.08em; }
+.trip-dates { font-size: var(--size-small); line-height: 1.6; font-variant-numeric: tabular-nums; }
+
+/* 小郵票：白紙鋸齒邊，中間放封面或第一個字 */
+.trip-stamp { flex: none; filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.35)) drop-shadow(0.3px 0.6px 0.4px rgb(0 0 0 / 0.2)); } /* 細邊讓鋸齒看得出來，再加一點貼著紙的影子 */
+.trip-stamp-paper {
+  position: relative; display: block; width: 48px; height: 54px; padding: 6px; background: var(--surface);
+  --hole: radial-gradient(circle 1.8px, #0000 98%, #000) -3px -3px / 6px 6px;
+  mask: linear-gradient(#000 0 0) content-box, var(--hole);
+  mask-composite: add;
+}
+/* 郵票像印在紙上：照片退一點色，整張再疊一層紙紋 */
+.trip-stamp-paper::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: url('../assets/paper.webp') 0 0 / 160px, rgb(240 236 228 / 0.18); mix-blend-mode: multiply;
+}
+.trip-stamp-paper > img { filter: saturate(0.6) contrast(0.92) brightness(1.04); }
+.trip-stamp-paper > * {
+  display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; object-fit: cover;
+  background: var(--invert); color: var(--on-invert); font-weight: 700; font-size: 16px;
+}
+
 /* 刊名：第一個字細、第二個字粗 */
 .start-title {
   margin: 0 0 8px -1px; font: 400 40px/1.1 var(--type-masthead); letter-spacing: -0.015em; white-space: nowrap;
 }
 .start-title > span:last-child { font-weight: 800; }
+.start-title { mask: var(--ink-grain-light); }
 
 /* 圖說貼著畫框下緣：座標只在左右攤開時顯示，地圖出處一定要看得到 */
 .start-coords { display: none; }
 .start-coords, .start-credit, .flight-credit { position: absolute; font-size: var(--size-small); line-height: 1.3; white-space: nowrap; }
 .start-credit { top: calc(var(--mat) + var(--plate) + 6px); right: var(--mat); color: var(--muted-foreground); }
+/* 地圖資料的授權規定要標出處，不能拿掉；縮小、調淡，只要看得到就好（使用者指定，例外小於 14px） */
+.start-credit { font-size: 11px; color: #a3a3a3; }
 .flight-credit { right: 12px; bottom: 10px; color: var(--ink); visibility: hidden; }
 .is-flying .flight-credit { visibility: visible; animation: caption-in 0.4s 1.5s both; }
 :is(.start-credit, .flight-credit) a:hover { text-decoration: underline; }
 
-.start-imprint {
-  position: absolute; left: 20px; bottom: 16px; display: none; align-items: center; gap: 14px;
-  font-size: var(--size-small); line-height: 1.3;
+/* 左頁邊的裝飾：細線從大標 T 的頂端拉到 Planner 底部，下面接直排的小字。只在書頁夠寬時出現 */
+.start-margin {
+  position: absolute; display: none; flex-direction: column; align-items: center; gap: 14px;
+  color: #6f6f6f; font-size: var(--size-small); line-height: 1; /* 深灰，像印刷的墨色 */
+  mask: var(--ink-grain);
 }
-.start-barcode {
-  width: 96px; height: 32px;
-  background:
-    repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 6px, transparent 6px 8px, var(--ink) 8px 12px, transparent 12px 13px),
-    repeating-linear-gradient(90deg, var(--ink) 0 1px, transparent 1px 11px, var(--ink) 11px 14px, transparent 14px 19px);
-}
+.start-margin-line { width: 2px; height: calc(var(--title-size) * 1.75); background: #a3a3a3; opacity: 0.5; } /* 比文字淡 */
+.start-margin-text { flex: none; writing-mode: vertical-rl; text-transform: uppercase; letter-spacing: 0.32em; }
+.start-margin-text::before, .start-margin-text::after { content: '·'; letter-spacing: 0; margin-block: 8px; }
 /* 壓在手札上的物品：範圍和手札一樣大。目前只在桌機顯示 */
 .start-props { position: absolute; display: none; pointer-events: none; }
 /* 影子用照片本身做：鏡框的影子細而深，光穿過鏡片會在紙上留下淡淡的茶色 */
-.start-sunglasses::before, .start-sunglasses::after, .start-sunglasses > span { content: ''; position: absolute; inset: 0; background: url('../assets/sunglasses.webp') center / contain no-repeat; }
-.start-sunglasses::before { translate: 14px 18px; filter: brightness(0.7) saturate(0.6) blur(9px); opacity: 0.34; }
-.start-sunglasses > span { translate: 3px 4px; filter: brightness(0.25) blur(1.5px); opacity: 0.4; }
+.start-sunglasses { background: url('../assets/sunglasses.webp') center / contain no-repeat; } /* 影子已經畫在圖裡 */
 
 /* 裁成畫框的形狀，數值由 StartScreen 設定 */
 .start-view {
@@ -138,8 +206,9 @@ button:disabled > .start-caption { visibility: hidden; }
   }
   .start-card { inset: 0; margin: auto; flex-direction: row; width: var(--book-width); height: var(--book-height); }
   /* 書頁中間的摺痕 */
-  .start-card::after { background-image: linear-gradient(90deg, transparent calc(50% - 46px), rgb(0 0 0 / 0.03) calc(50% - 24px), rgb(0 0 0 / 0.16) 50%, rgb(0 0 0 / 0.04) calc(50% + 10px), transparent calc(50% + 34px)); }
-  .start-panel { flex: 0 0 50%; margin-block: 0 72px; padding: 52px 32px 24px; }
+  .start-card::after { background: linear-gradient(90deg, transparent calc(50% - 46px), rgb(0 0 0 / 0.03) calc(50% - 24px), rgb(0 0 0 / 0.16) 50%, rgb(0 0 0 / 0.04) calc(50% + 10px), transparent calc(50% + 34px)), var(--glow), var(--paper), var(--page); }
+  .start-panel { flex: 0 0 50%; margin-block: 0 72px; padding: 76px 32px 24px; }
+  .start-message { bottom: -72px; } /* 扣掉左頁下方留的空，才是整頁的正中間 */
   .start-frame { flex: 1; height: auto; margin: var(--mat) var(--mat) 72px; }
   .start-coords { display: block; left: calc(50% + var(--mat)); bottom: 46px; font-variant-numeric: tabular-nums; }
   .start-credit { top: auto; bottom: 46px; }
@@ -147,27 +216,34 @@ button:disabled > .start-caption { visibility: hidden; }
 }
 
 /* 書頁比較窄時，只留地圖出處 */
-@media (max-width: 1099px) { .start-coords { display: none; } }
+@media (max-width: 1279px) { .start-coords { display: none; } }
 
 /* 桌機 */
 @media (min-width: 1100px) {
   .start-screen { --mat: 40px; }
+  .start-tabs, .start-photo { display: block; }
   .start-props { display: block; inset: 0; margin: auto; width: var(--book-width); height: var(--book-height); }
-  .start-sunglasses { position: absolute; left: 22.5%; top: -5%; width: 30.5%; aspect-ratio: 900 / 649; }
-  .start-panel-content { max-width: 440px; margin-block: auto; }
-  .start-title { font-size: 108px; line-height: 0.9; margin: 0 0 12px -3px; }
+  .start-sunglasses { position: absolute; left: 21.5%; top: -4%; width: 34%; aspect-ratio: 800 / 590; }
+  /* 從上方排起，登入和選旅行兩個畫面的大標才會停在同一個位置 */
+  .start-panel-content { position: relative; max-width: 440px; margin-block: 0 auto; --title-size: 108px; }
+  .start-title { font-size: var(--title-size); line-height: 0.9; margin: 0 0 12px -3px; }
   .start-title > span { display: block; }
-  .start-imprint { display: flex; left: var(--mat); bottom: 28px; }
+  .start-connect-head { margin-bottom: 114px; } /* 登入的欄位往下放，左頁上下比較平衡 */
+}
+@media (min-width: 1280px) and (min-height: 700px) {
+  .start-margin { display: flex; left: -48px; top: calc(var(--title-size) * 0.065); } /* T 的頂端在字級的 6.5% 處 */
 }
 
 /* 矮的螢幕：大標跟著高度縮小，把空間留給內容 */
 @media (min-width: 1100px) and (max-height: 779px) {
   .start-screen { --book-height: min(780px, 100dvh - 64px); }
   .start-panel { margin-bottom: 8px; }
+  .start-message { bottom: -8px; }
   .start-frame { margin-bottom: 56px; }
   .start-coords, .start-credit { bottom: 30px; }
-  .start-imprint { display: none; }
-  .start-title { font-size: min(13.4dvh, 95px); margin-bottom: 10px; }
+  .start-panel-content { --title-size: min(13.4dvh, 95px); }
+  .start-connect-head { margin-bottom: 56px; }
+  .start-title { font-size: var(--title-size); margin-bottom: 10px; }
 }
 
 /* 手機橫放：高度很少 */
@@ -187,7 +263,7 @@ button:disabled > .start-caption { visibility: hidden; }
 .start-screen .globe { position: absolute; inset: 0; }
 
 .globe-pin {
-  width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 2px solid var(--page); transition: opacity 0.2s;
+  width: 14px; height: 14px; border-radius: 50%; background: var(--invert); border: 2px solid var(--page); transition: opacity 0.2s;
 }
 .globe-pin span {
   position: absolute; left: 50%; bottom: 14px; translate: -50% 0; white-space: nowrap; padding: 0 8px;
@@ -201,6 +277,13 @@ button:disabled > .start-caption { visibility: hidden; }
 .globe-pin[data-side='left'] span { left: auto; right: 14px; }
 
 /* 地球的影子和光澤，位置與大小由 Globe 設定 */
+/* 靜止時疊在地圖上的紙紋，醒來變成立體地球時淡掉 */
+.globe-paper {
+  position: absolute; inset: 0; pointer-events: none; transition: opacity 1.2s;
+  background: url('../assets/paper.webp') 0 0 / 512px, var(--grain); background-blend-mode: normal, soft-light;
+  mix-blend-mode: multiply; opacity: 0.9;
+}
+.globe-paper.is-gone { opacity: 0; }
 .globe-ball { position: absolute; left: 0; top: 0; width: 200px; height: 200px; margin: -100px; border-radius: 50%; pointer-events: none; }
 .globe-ball.is-shadow { background: radial-gradient(closest-side, rgb(0 0 0 / calc(var(--shade) * 1.6)) 40%, rgb(0 0 0 / calc(var(--shade) * 0.7)) 68%, rgb(0 0 0 / calc(var(--shade) * 0.18)) 87%, transparent); }
 .globe-ball.is-shine {

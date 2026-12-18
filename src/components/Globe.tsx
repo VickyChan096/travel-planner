@@ -3,6 +3,7 @@ import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Destination, Point, TAIWAN } from '../data/destination';
 import { globeStyle } from '../data/globeStyle';
+import type { Camera } from '../data/landing';
 import { Theme } from '../data/useTheme';
 
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
@@ -10,6 +11,7 @@ maplibregl.setWorkerUrl(maplibreWorkerUrl);
 const FLIGHT_MS = 4200;
 const DEGREES_PER_SECOND = 5;
 const RESUME_SPIN_MS = 2500; // 手動轉動後，隔一段時間再繼續自轉
+const WAKE_MS = 1200; // 從放大縮成整顆地球的時間
 
 const prefersStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const toLngLat = ({ lat, lng }: Point): [number, number] => [lng, lat];
@@ -25,6 +27,8 @@ export interface GlobeHandle {
   flyTo: (destination: Destination, onApproach: (approach: Approach) => void, onArrive: () => void) => void;
   /** 立刻結束飛行，停在目的地。 */
   skip: () => void;
+  /** 畫面上 (x, y) 這一點看過去的鏡頭，給行程頁的地圖照著擺 */
+  cameraAt: (x: number, y: number) => Camera | null;
 }
 
 export interface GlobePin {
@@ -37,6 +41,8 @@ export interface GlobePin {
 interface GlobeProps {
   theme: Theme;
   pins: GlobePin[];
+  /** 一開始放大停在這裡，滑鼠移過去或點一下才縮小、開始轉。 */
+  focus?: Point;
   /** 框住地球的畫框，地球置中在裡面。地圖本身鋪滿整個畫面。 */
   frameRef: React.RefObject<HTMLElement | null>;
   /** 顯示地球中心座標的圖說。 */
@@ -77,6 +83,20 @@ function globeZoom(padding: Padding, lat: number): number {
   const height = innerHeight - padding.top - padding.bottom;
   const radius = Math.max(60, Math.min(width, height) * 0.4);
   return Math.log2((radius * 2 * Math.PI) / 512) + latitudeZoom(lat);
+}
+
+/** 放大到地球蓋滿整個畫框、看不出是圓形。有透視，看到的輪廓比實際半徑小，所以一點一點試。 */
+function fillZoom(map: maplibregl.Map, padding: Padding, lat: number): number {
+  const width = innerWidth - padding.left - padding.right;
+  const height = innerHeight - padding.top - padding.bottom;
+  const target = Math.hypot(width, height) / 2 + 8;
+  const camera = map.getContainer().clientHeight / 2 / Math.tan((map.getVerticalFieldOfView() * Math.PI) / 360);
+  let zoom = globeZoom(padding, lat);
+  for (let i = 0; i < 80; i++, zoom += 0.05) {
+    const radius = (512 * 2 ** (zoom - latitudeZoom(lat))) / (2 * Math.PI);
+    if ((camera * radius) / Math.sqrt((camera + radius) ** 2 - radius ** 2) >= target) break;
+  }
+  return zoom;
 }
 
 const mix = (from: number, to: number, amount: number) => from + (to - from) * amount;
@@ -159,7 +179,7 @@ function keepLabelsApart(map: maplibregl.Map, markers: maplibregl.Marker[]) {
 }
 
 /** 開場的地球。不支援 WebGL 時只會留白，flyTo 會直接抵達。 */
-export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, frameRef, coordsRef }, ref) => {
+export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, focus, frameRef, coordsRef }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const shadowRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -167,17 +187,20 @@ export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, f
   const spinAfterRef = useRef(0);
   const shownThemeRef = useRef(theme);
   const finishRef = useRef<(() => void) | null>(null);
+  const isAwakeRef = useRef(false); // 還沒醒來時放大、不轉
+  const focusRef = useRef(focus);
 
   // 地圖只建立一次，主題和標記由下面的 effect 更新
   useEffect(() => {
     let map: maplibregl.Map;
     const padding = paddingFor(frameRef.current);
+    const start = focusRef.current || TAIWAN;
     try {
       map = new maplibregl.Map({
         container: containerRef.current!,
         style: globeStyle(shownThemeRef.current),
-        center: toLngLat(TAIWAN),
-        zoom: globeZoom(padding, TAIWAN.lat),
+        center: toLngLat(start),
+        zoom: globeZoom(padding, start.lat),
         transformCameraUpdate: stopBeforePoles(),
         attributionControl: false, // 出處由 StartScreen 顯示
       });
@@ -186,6 +209,13 @@ export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, f
       return;
     }
     mapRef.current = map;
+    map.setPadding(padding);
+    map.jumpTo({ zoom: fillZoom(map, padding, start.lat) });
+
+    // 靜止時疊一層紙紋，像印在書頁上的地圖；醒來變成立體地球時淡掉
+    const paper = document.createElement('div');
+    paper.className = 'globe-paper';
+    map.getCanvas().after(paper);
 
     // 光澤夾在地圖和地點標籤之間，標籤才不會被刷淡
     const ball = document.createElement('div');
@@ -216,13 +246,35 @@ export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, f
     map.on('wheel', pause);
     map.on('drag', pause);
 
+    // 第一次在地圖上按下、拖曳、滾動或用手指點之後，縮成整顆地球再開始轉。滑鼠只是移過去不算。
+    // 要等放開或滾輪停下來才縮小，不然地圖處理手勢時會把縮小的動畫打斷
+    let wheelTimer = 0;
+    const wake = () => {
+      if (isAwakeRef.current || isFlyingRef.current) return;
+      isAwakeRef.current = true;
+      paper.classList.add('is-gone');
+      const duration = prefersStill() ? 0 : WAKE_MS;
+      spinAfterRef.current = performance.now() + duration;
+      map.easeTo({ zoom: globeZoom(paddingFor(frameRef.current), map.getCenter().lat), duration });
+    };
+    map.on('mouseup', wake);
+    // 手指放開後，地圖還要等一下確認不是點兩下；滾輪則等停下來
+    const wakeLater = () => {
+      clearTimeout(wheelTimer);
+      wheelTimer = window.setTimeout(wake, 350);
+    };
+    map.on('touchend', wakeLater);
+    map.on('wheel', wakeLater);
+
     let last = performance.now();
     const spin = (now: number) => {
       const seconds = Math.min(0.1, (now - last) / 1000);
       last = now;
-      if (!isFlyingRef.current && now > spinAfterRef.current && !map.isMoving() && !prefersStill()) {
+      if (isAwakeRef.current && !isFlyingRef.current && now > spinAfterRef.current && !map.isMoving() && !prefersStill()) {
         const { lng, lat } = map.getCenter();
-        map.jumpTo({ center: [lng + DEGREES_PER_SECOND * seconds, lat] });
+        // 放大時畫面上轉得比較快，依放大的倍數放慢，看起來的速度和整顆地球時一樣
+        const closer = 2 ** Math.max(0, map.getZoom() - globeZoom(paddingFor(frameRef.current), lat));
+        map.jumpTo({ center: [lng + (DEGREES_PER_SECOND * seconds) / closer, lat] });
       }
       frame = requestAnimationFrame(spin);
     };
@@ -232,13 +284,15 @@ export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, f
     const refit = () => {
       if (isFlyingRef.current) return;
       const next = paddingFor(frameRef.current);
-      map.easeTo({ padding: next, zoom: globeZoom(next, map.getCenter().lat), duration: prefersStill() ? 0 : 500 });
+      const lat = map.getCenter().lat;
+      map.easeTo({ padding: next, zoom: isAwakeRef.current ? globeZoom(next, lat) : fillZoom(map, next, lat), duration: prefersStill() ? 0 : 500 });
     };
     const observer = new ResizeObserver(refit);
     if (frameRef.current) observer.observe(frameRef.current);
     window.addEventListener('resize', refit);
 
     return () => {
+      clearTimeout(wheelTimer);
       cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener('resize', refit);
@@ -247,6 +301,23 @@ export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, f
       mapRef.current = null;
     };
   }, []);
+
+  // 有了最近那趟（登入後或旅行資料晚到）就移過去放大、停下來。
+  // 登入前已經點過地圖、地球在轉的話，也停下來慢慢移過去
+  useEffect(() => {
+    focusRef.current = focus;
+    const map = mapRef.current;
+    if (!map || !focus || isFlyingRef.current) return;
+    const zoom = fillZoom(map, paddingFor(frameRef.current), focus.lat);
+    if (!isAwakeRef.current) {
+      map.jumpTo({ center: toLngLat(focus), zoom });
+      return;
+    }
+    isAwakeRef.current = false;
+    map.getContainer().querySelector('.globe-paper')?.classList.remove('is-gone');
+    map.stop();
+    map.easeTo({ center: toLngLat(focus), zoom, duration: prefersStill() ? 0 : 1600 });
+  }, [focus?.lat, focus?.lng]);
 
   useEffect(() => {
     if (shownThemeRef.current === theme) return;
@@ -274,6 +345,13 @@ export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, f
   }, [pins]);
 
   useImperativeHandle(ref, () => ({
+    cameraAt: (x, y) => {
+      const map = mapRef.current;
+      if (!map) return null;
+      const { lng, lat } = map.unproject([x, y]);
+      return { center: [lng, lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+    },
+
     flyTo: (destination, onApproach, onArrive) => {
       const map = mapRef.current;
       if (!map) {
@@ -281,6 +359,8 @@ export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, f
         return;
       }
       isFlyingRef.current = true;
+      isAwakeRef.current = true;
+      map.getContainer().querySelector('.globe-paper')?.classList.add('is-gone');
       map.stop();
       preloadTiles(map, destination);
 
@@ -339,6 +419,8 @@ export const Globe = React.forwardRef<GlobeHandle, GlobeProps>(({ theme, pins, f
       frame = requestAnimationFrame(step);
     },
     skip: () => finishRef.current?.(),
+
+
   }));
 
   return (
