@@ -4,12 +4,17 @@ import {
   ChecklistEntry,
   ChecklistInput,
   Connection,
+  DayTheme,
+  DayThemeInput,
   Expense,
   ExpenseInput,
+  FoundPlace,
   isCurrentFormat,
   outdatedError,
   Spot,
   SpotInput,
+  Ticket,
+  TicketInput,
   Trip,
   TripApiError,
   TripData,
@@ -33,12 +38,16 @@ interface Store {
 
 /** 可以在 App 裡新增、修改、刪除的分頁。 */
 interface Tables {
+  days: DayTheme;
   spots: Spot;
+  tickets: Ticket;
   expenses: Expense;
   checklist: ChecklistEntry;
 }
 interface TableInputs {
+  days: DayThemeInput;
   spots: SpotInput;
+  tickets: TicketInput;
   expenses: ExpenseInput;
   checklist: ChecklistInput;
 }
@@ -306,6 +315,10 @@ export function useTrips() {
   const deleteItem = <K extends TableName>(table: K, { id }: Tables[K]) =>
     changeItems(table, 'deleteItem', { id }, (items) => items.filter((other) => other.id !== id));
 
+  /** 儲存前先查位置讓使用者確認。找不到時回傳 null */
+  const locatePlace = async (text: string) =>
+    connection ? callScript<FoundPlace | null>(connection, 'locatePlace', { text }) : null;
+
   /** 只送出改過的欄位，不帶版本碼，才不會和還在存檔的勾選衝突。 */
   const saveChecklistEntry = (item: ChecklistInput, existing?: ChecklistEntry) => {
     if (!existing) return saveItem('checklist', item);
@@ -378,6 +391,7 @@ export function useTrips() {
     saveTrip,
     deleteTrip,
     saveItem,
+    locatePlace,
     saveChecklistEntry,
     deleteItem,
     importTrip,

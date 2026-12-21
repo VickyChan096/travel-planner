@@ -3,6 +3,7 @@ import { homeAmount, localTotal, peopleOf, settle, splitNames, totalSpent } from
 import { Expense, EXPENSE_CATEGORIES, ExpenseInput, TripData } from '../data/tripApi';
 import { defaultDayKey, formatMoney, listDays } from '../data/tripView';
 import { DayPills } from './DayPills';
+import { SectionHeading } from './SectionHeading';
 import { ExpenseFormModal } from './ExpenseFormModal';
 import { DeleteModal, Picker, toOptions } from './Modals';
 import { SyncStatus } from './SyncStatus';
@@ -72,8 +73,8 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ data, isLoading,
       </section>
 
       {canSplit && (
-        <section className="pt-5 border-t-[3px] border-line-strong">
-          <h3 className="font-display text-section font-black">分帳結算</h3>
+        <section>
+          <SectionHeading title="分帳結算" hasLine />
           {transfers.length === 0 && <p className="mt-2 text-muted-foreground">目前打平了，不用互相給錢。</p>}
           <div className="mt-2 divide-y divide-line">
             {transfers.map(({ from, to, amount }) => (
@@ -90,19 +91,21 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({ data, isLoading,
         </section>
       )}
 
-      <section className="pt-5 border-t-[3px] border-line-strong">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="font-display text-section font-black">
-            {filterDay === null ? '全部' : days.find((day) => day.key === filterDay)?.label}明細
-          </h3>
-          <Picker
-            aria-label="類別"
-            value={filterCategory}
-            onChange={setFilterCategory}
-            options={[{ value: '', label: '全類別' }, ...toOptions(EXPENSE_CATEGORIES)]}
-            className="w-auto shrink-0"
-          />
-        </div>
+      <section>
+        <SectionHeading
+          title={`${filterDay === null ? '全部' : days.find((day) => day.key === filterDay)?.label}明細`}
+          hasLine
+          className="mb-4"
+          action={
+            <Picker
+              aria-label="類別"
+              value={filterCategory}
+              onChange={setFilterCategory}
+              options={[{ value: '', label: '全類別' }, ...toOptions(EXPENSE_CATEGORIES)]}
+              className="w-auto shrink-0"
+            />
+          }
+        />
 
         <DayPills days={days} activeKey={filterDay} onSelect={(key) => setFilterDay(key === filterDay ? null : key)} />
 

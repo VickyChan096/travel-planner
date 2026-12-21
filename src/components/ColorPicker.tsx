@@ -29,7 +29,7 @@ export const ColorPicker: React.FC<{ value: string; onChange: (color: string) =>
           <input
             type="color"
             className="peer absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-            value={color || '#111111'}
+            value={color || '#2e3135'}
             onChange={(e) => onChange(e.target.value)}
             aria-label="自訂顏色"
           />

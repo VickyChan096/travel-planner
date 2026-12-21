@@ -8,14 +8,15 @@ import { ColorPicker } from '../src/components/ColorPicker';
 import { DayPills } from '../src/components/DayPills';
 import { ExpenseFormModal } from '../src/components/ExpenseFormModal';
 import { ExpenseTracker } from '../src/components/ExpenseTracker';
-import { GoogleMapsPinIcon } from '../src/components/GoogleMapsPinIcon';
+import { GoogleIcon } from '../src/components/GoogleIcon';
 import { GoogleMapsRouteMap } from '../src/components/GoogleMapsRouteMap';
 import { Header } from '../src/components/Header';
 import { ImageLightboxModal } from '../src/components/ImageLightboxModal';
-import { CurrencySelect, DeleteModal, Field, FormActions, LeaveModal, Modal, Picker, SpotFormModal, toOptions, TripFormModal } from '../src/components/Modals';
+import { CurrencySelect, DeleteModal, Field, FormActions, LeaveModal, Modal, Picker, SpotFormModal, ThemeFormModal, TicketFormModal, toOptions, TripFormModal } from '../src/components/Modals';
+import { SectionHeading } from '../src/components/SectionHeading';
 import { SpotBadge, SpotCard } from '../src/components/SpotCard';
 import { SyncStatus } from '../src/components/SyncStatus';
-import { TicketPanel } from '../src/components/TicketPanel';
+import { TicketPanel, TicketStack } from '../src/components/TicketPanel';
 import { useToast } from '../src/components/Toast';
 import { TripCover, TripStamp } from '../src/components/TripCover';
 import { buildDays } from '../src/data/tripView';
@@ -26,6 +27,7 @@ import { Input } from '../src/components/ui/input';
 import { Textarea } from '../src/components/ui/textarea';
 import { NavigationTab } from '../src/types';
 import './example.css';
+import '../src/components/trip-desk.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 const TripFileModal = lazy(() => import('../src/components/TripFileModal'));
@@ -63,10 +65,10 @@ const PickerDemo: React.FC<{ options: string[]; className?: string }> = ({ optio
   return <Picker value={value} onChange={setValue} options={toOptions(options)} className={className} />;
 };
 
-type Dialog = 'modal' | 'delete' | 'deleteName' | 'leave' | 'trip' | 'spot' | 'expense' | 'todo' | 'file' | 'lightbox';
+type Dialog = 'modal' | 'delete' | 'deleteName' | 'leave' | 'trip' | 'spot' | 'theme' | 'ticket' | 'expense' | 'todo' | 'file' | 'lightbox';
 const DIALOGS: [Dialog, string][] = [
   ['modal', 'Modal 空白視窗'], ['delete', 'DeleteModal 刪除'], ['deleteName', 'DeleteModal 要輸入名稱'], ['leave', 'LeaveModal 離開'],
-  ['trip', 'TripFormModal 旅行'], ['spot', 'SpotFormModal 行程'], ['expense', 'ExpenseFormModal 支出'], ['todo', 'ChecklistFormModal 待辦'],
+  ['trip', 'TripFormModal 旅行'], ['spot', 'SpotFormModal 行程'], ['theme', 'ThemeFormModal 每日主題'], ['ticket', 'TicketFormModal 交通票券'], ['expense', 'ExpenseFormModal 支出'], ['todo', 'ChecklistFormModal 待辦'],
   ['file', 'TripFileModal 匯入'], ['lightbox', 'ImageLightboxModal 看照片'],
 ];
 
@@ -224,7 +226,7 @@ export function Example() {
               <Button variant="ghost" size="icon" aria-label="編輯"><Edit3 /></Button>
               <Button variant="ghost" size="icon" aria-label="刪除"><Trash2 /></Button>
               <Button variant="ghost" size="icon" aria-label="關閉"><X /></Button>
-              <Button variant="ghost" size="icon" aria-label="Google Maps"><GoogleMapsPinIcon className="grayscale" /></Button>
+              <Button variant="ghost" size="icon" aria-label="Google Maps"><GoogleIcon /></Button>
               <Button variant="outline" size="icon" aria-label="更多"><LayoutList /></Button>
             </Demo>
             <Demo name='size="icon-lg"' note="行程頁右下角的浮動按鈕">
@@ -325,8 +327,18 @@ export function Example() {
             </Demo>
           </Section>
 
+          <Section id="heading" title="SectionHeading 區塊標題">
+            <Demo name="hasLine" note="上面有粗線，用來分開區塊" isWide><SectionHeading title="行程細節" hasLine /></Demo>
+            <Demo name="action" note="右邊可以放按鈕或選單" isWide><SectionHeading title="全部明細" action={<Button type="button"><Plus />新增</Button>} /></Demo>
+            <Demo name="isActionNear" note="圖示按鈕緊跟在標題後面" isWide><SectionHeading title="行程清單" isActionNear action={<Button type="button" variant="ghost" size="icon" aria-label="新增"><Plus className="size-6" /></Button>} /></Demo>
+          </Section>
+
           <Section id="panel" title="Panel 收合區塊" note="事項頁的收合區塊是另一種寫法，請看最下面的「事項頁」。">
-            <Demo name="TicketPanel" note="交通票券，點開看內容" isWide><TicketPanel tickets={DATA.tickets} /></Demo>
+            <Demo name="TicketPanel" note="交通票券，點開看內容" isWide><TicketPanel tickets={DATA.tickets} onEdit={noop} onDelete={noop} /></Demo>
+            <Demo name="TicketStack" note="桌機當天票券，兩張以上在右邊露出後面那張的一點點，點開看全部">
+              <TicketStack tickets={DATA.tickets.slice(0, 1)} dayLabel="第一天" onEdit={noop} onDelete={noop} />
+              <TicketStack tickets={DATA.tickets} dayLabel="第三天" onEdit={noop} onDelete={noop} />
+            </Demo>
           </Section>
 
           <Section id="badge" title="Badge 編號與封面">
@@ -397,7 +409,9 @@ export function Example() {
       )}
       {dialog === 'leave' && <LeaveModal onClose={close} onLeave={close} />}
       {dialog === 'trip' && <TripFormModal trip={DATA.trip} canSetPlace onClose={close} onSave={save} />}
-      {dialog === 'spot' && <SpotFormModal spot={DATA.spots[0]} days={days} defaultDate={days[0].key} onClose={close} onSave={save} />}
+      {dialog === 'spot' && <SpotFormModal hasLinksColumn spot={DATA.spots[0]} days={days} defaultDate={days[0].key} onLocate={async () => ({ lat: 35.7156, lng: 139.7745, address: '東京都台東区上野公園', name: '上野公園', isExact: true })} onClose={close} onSave={save} />}
+      {dialog === 'theme' && <ThemeFormModal day={days[0]} onClose={close} onSave={save} />}
+      {dialog === 'ticket' && <TicketFormModal ticket={DATA.tickets[0]} days={days} defaultDate={days[0].key} onClose={close} onSave={save} />}
       {dialog === 'expense' && <ExpenseFormModal data={DATA} expense={DATA.expenses[0]} days={days} defaultDate={days[0].key} onClose={close} onSave={save} />}
       {dialog === 'todo' && <ChecklistFormModal data={DATA} start={DATA.checklist[0]} onClose={close} onSave={save} />}
       {dialog === 'file' && (

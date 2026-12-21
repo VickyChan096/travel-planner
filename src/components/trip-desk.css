@@ -1,3 +1,6 @@
+/* 切換天數時標題會從旁邊滑進來，不要因此出現左右捲動 */
+.trip-desk { overflow-x: clip; }
+
 /* 桌機版行程頁：米白底、票券。平板和手機維持白底。 */
 @media (min-width: 1100px) {
   /* --page 換成米白，固定的標題列也跟著同色 */
@@ -5,25 +8,181 @@
   .trip-desk-rail { border-right: 1px solid var(--line); }
 }
 
-/* 票券：Muse 畫的紙票券，右邊是撕得下來的存根（約佔 16%） */
-.ticket { display: block; filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.35)) drop-shadow(1px 2px 2px rgb(38 33 26 / 0.12)); }
-.ticket-card {
-  display: grid; grid-template-columns: minmax(0, 1fr) 16%; align-items: center;
-  width: 300px; aspect-ratio: 494 / 212; text-align: left;
-  background: url('../assets/ticket.webp') center / 100% 100% no-repeat;
-}
-.ticket-card.is-large { width: 100%; }
-.ticket-body { min-width: 0; padding: 0 12px 0 22px; }
-.ticket-card.is-large .ticket-body { padding-left: 32px; }
-.ticket-stub { padding: 0 2px; text-align: center; font-size: 14px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+/* 會長出來的線：邊框先變透明，改用背景在同一個位置畫一條會變長的線，播完換回邊框，版面不會動 */
+@media (prefers-reduced-motion: no-preference) {
+  /* 剛進入行程頁：先長左欄直線和標題粗線（手機是頁首的線和標題粗線） */
+  .is-entering :where(.trip-desk-rail, .day-header-panel, header.sticky) {
+    --grow: 0% 1px;
+    border-color: transparent;
+    background: linear-gradient(var(--line) 0 0) 0 100% / 100% 1px no-repeat border-box var(--page);
+    animation: line-grow 0.8s cubic-bezier(0.5, 0, 0.1, 1) var(--line-delay) backwards;
+  }
+  .is-entering .day-header-panel { --grow: 0% 3px; background-image: linear-gradient(var(--line-strong) 0 0); background-size: 100% 3px; }
+  /* 直線從標題粗線的高度往上下兩邊長，像從交會點展開 */
+  .is-entering .trip-desk-rail { --grow: 1px 0%; background-position: 100% 17%; background-size: 1px 100%; }
 
-/* 當天票券疊在標題右邊：後面的往右上錯開、微微轉角度 */
-.ticket-stack { position: relative; display: block; padding: 0 calc((var(--count) - 1) * 8px + 8px) 0 0; filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.35)) drop-shadow(1px 2px 2px rgb(38 33 26 / 0.12)); }
-.ticket-layer { display: block; }
-.ticket-layer:not(:first-child) {
-  position: absolute; top: 0; left: 0; z-index: -1;
-  translate: calc(var(--i) * 8px) calc(var(--i) * -5px); rotate: calc(var(--i) * 2.5deg);
+  /* 線還沒長完，標題（大數字和標題的滑動在 ItineraryView）和左欄內容就接著進場，由上往下一塊接一塊 */
+  .is-entering :where(.trip-desk-rail > *, .day-header-text > div:not(.day-title), .day-content) {
+    animation: content-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--content-delay) + var(--wait, 0ms)) backwards;
+  }
+  .is-entering .trip-desk-rail > * { --from: -20px; }
+  .is-entering .trip-desk-rail > :nth-child(3) { --wait: 50ms; }
+  .is-entering .trip-desk-rail > :nth-child(4) { --wait: 100ms; }
+  .is-entering .trip-desk-rail > :nth-child(5) { --wait: 150ms; }
+  .is-entering .trip-desk-rail > :nth-child(n + 6) { --wait: 200ms; }
+  .is-entering :is(.day-header-text > div, .day-content) { --wait: 150ms; }
+
+  /* 圖片像拉開布幕一樣露出來：封面和地圖往下拉，票券往上拉。從開場飛進來時地圖要接手，不能遮 */
+  .is-entering :where(.trip-desk-rail > :first-child, .day-header-ticket),
+  .is-fresh #itinerary-map-section {
+    --hide: inset(0 0 100% 0);
+    animation: wipe-in 0.9s cubic-bezier(0.65, 0, 0.1, 1) calc(var(--content-delay) - 100ms) backwards;
+  }
+  .is-entering .day-header-ticket { --hide: inset(100% -10px -10px -10px); }
+
+  /* 下面的分隔線：捲到才長，動畫在 ItineraryView 的 useScrollLines */
+  .scroll-line:is([data-line='wait'], [data-line='draw']) { border-color: transparent; }
+  .scroll-line[data-line='draw'] {
+    background: linear-gradient(var(--line) 0 0) 0 0 / 100% 1px no-repeat border-box;
+  }
+  .scroll-line.border-line-strong[data-line='draw'] { background-image: linear-gradient(var(--line-strong) 0 0); background-size: 100% 3px; }
 }
-.ticket-layer:not(:first-child) .ticket-card > * { visibility: hidden; }
-.ticket-stack:hover .ticket-layer:first-child { translate: 0 -2px; }
-.ticket-layer { transition: translate 0.15s; }
+@keyframes line-grow { from { background-size: var(--grow); } }
+@keyframes wipe-in { from { clip-path: var(--hide); } to { clip-path: inset(-10px); } }
+@keyframes content-in { from { opacity: 0; translate: var(--from, 0) 0; } }
+
+/* 票券：左邊照片、中間資訊、右邊條碼。右邊正中央有一個半圓截角，會切到條碼 */
+.ticket { display: block; filter: drop-shadow(0 0 0.5px rgb(0 0 0 / 0.35)); } /* 沿著截角的細框線，不是陰影 */
+.ticket-card {
+  --notch: 9px;
+  display: grid; grid-template-columns: 35% minmax(0, 1fr) 12px;
+  width: 300px; height: 93px; padding-right: 10px; overflow: hidden; text-align: left;
+  border-radius: 8px;
+  background: var(--surface);
+  mask: radial-gradient(circle at 100% 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px));
+}
+.ticket-card.is-large { --notch: 13px; width: 100%; height: auto; min-height: 148px; }
+
+.ticket-photo { position: relative; background: var(--invert); }
+.ticket-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.ticket-body { display: flex; flex-direction: column; min-width: 0; padding: 5px 8px 4px 14px; }
+.ticket-card.is-large .ticket-body { padding: 14px 16px 14px 20px; }
+.ticket-card:not(.is-large) .ticket-body > * { line-height: 1.35; }
+.ticket-foot { display: flex; align-items: flex-end; min-width: 0; margin-top: auto; }
+.ticket-card.is-large .ticket-foot { flex-wrap: wrap; gap: 4px 8px; }
+.ticket-facts { display: flex; gap: 0 14px; min-width: 0; }
+.ticket-fact { min-width: 0; overflow-wrap: anywhere; }
+.ticket-card:not(.is-large) .ticket-fact { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ticket-fact::before {
+  content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%;
+  background: var(--ink); vertical-align: middle;
+}
+
+/* 裝飾條碼：粗細不一的橫線，每 47px 重複一次 */
+.ticket-barcode {
+  margin: 10px 0; opacity: 0.3;
+  background: repeating-linear-gradient(
+    var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 7px, var(--ink) 7px 11px, transparent 11px 13px,
+    var(--ink) 13px 14px, transparent 14px 17px, var(--ink) 17px 20px, transparent 20px 21px, var(--ink) 21px 22px, transparent 22px 25px,
+    var(--ink) 25px 30px, transparent 30px 32px, var(--ink) 32px 33px, transparent 33px 35px, var(--ink) 35px 37px, transparent 37px 40px,
+    var(--ink) 40px 41px, transparent 41px 42px, var(--ink) 42px 45px, transparent 45px 47px
+  );
+}
+
+/* 當天有兩張以上：兩張的外框、顏色和大小都一樣，後面那張是空白的，往右錯開露出一點 */
+.ticket-stack { position: relative; display: block; isolation: isolate; }
+.ticket-stack.has-more { padding-right: 10px; }
+.ticket-under { position: absolute; top: 0; left: 10px; z-index: -1; }
+.ticket-stack > .ticket:first-child { transition: scale 0.2s; }
+.ticket-stack:hover > .ticket:first-child { scale: 1.03; }
+
+/* 標題有兩行時分成兩份，各露出一行，才能分開移動。1lh 是一行的高度 */
+[data-morph='title-rest'], .day-title-cut { display: none; }
+[data-wrapped] [data-morph='title-rest'] { display: -webkit-box; clip-path: inset(1lh -8px -8px); }
+[data-wrapped] [data-morph='title'] { clip-path: inset(-8px -8px 1lh); }
+/* 另一行的字是透明的，裁切可以放寬一點，g、y 往下伸的筆畫才不會被切掉。舊瀏覽器不支援就照上面的裁切 */
+@supports selector(::highlight(other-line)) {
+  [data-wrapped] [data-morph='title-rest'] { clip-path: inset(calc(1lh - 0.2em) -8px -8px); }
+  [data-wrapped] [data-morph='title'] { clip-path: inset(-8px -8px calc(1lh - 0.2em)); }
+  ::highlight(other-line) { color: transparent; }
+}
+
+@media (min-width: 1100px) {
+  /* 當天標題：標題上緣和票券對齊大數字頂端，小字下緣和票券對齊底端。放不下一行時（data-long）縮成兩行 */
+  .day-header-text { display: flex; flex-direction: column; justify-content: space-between; height: 100px; margin-bottom: -6px; }
+  .day-header-ticket { margin-bottom: -4px; } /* 票券高 93px，和大數字一樣高 */
+  .day-title { margin-top: -5px; }
+  .day-title > * { font-size: 56px; line-height: 1.2; }
+  .day-header[data-long] .day-title { margin-top: 0.5px; }
+  .day-header[data-long] .day-title > * { font-size: 30px; line-height: 1.2; }
+  .day-header[data-wrapped] .day-title + div { margin-top: 5.5px; } /* 兩行加日期剛好和大數字一樣高 */
+  /* 換成小字後只剩一行：標題和日期靠在一起，對齊大數字的中間 */
+  .day-header[data-long]:not([data-wrapped]) .day-header-text { justify-content: center; }
+
+  /* 縮小版是同一個標題整塊等比例縮小，排列不變；底色和粗線往上收到 72px。
+     原本的位置和高度一直保留，所以大小變化時下面的內容不會動 */
+  .day-header { --time: 0.45s cubic-bezier(0.3, 0, 0.1, 1); transition: transform var(--time); }
+  .day-header-lead, .day-header-panel, .day-header-ticket { transition: transform var(--time); }
+  .day-header-date, .day-header-edit { transition: transform var(--time), opacity 0.25s; }
+  .day-header-lead { transform-origin: 0 0; }
+  .day-header-date { transform-origin: 0 100%; white-space: nowrap; }
+  .day-header-ticket { transform-origin: 100% 0; }
+
+  /* 縮小後每天都是同樣大小的一行：第二行接到第一行後面，放不下就在 --cut 的位置蓋上「…」。長大時第二行直接在原位淡入，不要跑過去 */
+  .day-title { transform-origin: 0 0; transition: transform var(--time); }
+  .day-header [data-morph='title-rest'] { right: auto; width: 100%; }
+  .day-header.is-top [data-morph='title-rest'] { animation: content-in 0.35s 0.15s ease-out backwards; }
+  .day-header:not(.is-top) .day-title { transform: translateY(calc(var(--title-y, 0) * 1px)) scale(var(--title-scale, 1)); }
+  .day-header[data-wrapped]:not(.is-top) [data-morph='title-rest'] { top: -1lh; left: calc(var(--join) * 1px); }
+  .day-header[data-cut]:not(.is-top) .day-title-cut {
+    display: block; position: absolute; top: 0; left: calc(var(--cut) * 1px); width: 200%; background: var(--page);
+  }
+
+  .day-header:not(.is-top) { position: sticky; top: 0; z-index: 30; pointer-events: none; }
+  .day-header:not(.is-top) > * { pointer-events: auto; }
+  .day-header:not(.is-top) .day-header-panel { transform: translateY(calc(72px - 100%)); }
+  .day-header:not(.is-top) .day-header-lead { transform: translateY(6px) scale(0.54); }
+  /* 票券縮小後剛好是 126 × 50px，位置也落在整數像素，框線才銳利。--px 是縮小後的 1px */
+  .day-header-ticket { --px: calc(93px / 50); }
+  .day-header:not(.is-top) .day-header-ticket { transform: translateY(2.75px) scale(calc(50 / 93)); }
+  .day-header:not(.is-top) .day-header-date { transform: translateY(calc(var(--date-y, 0) * 1px)) scale(var(--date-scale, 1.6)); } /* 整塊縮小後，日期還要看得清楚 */
+  .day-header:not(.is-top) .day-header-edit { opacity: 0; pointer-events: none; }
+
+  /* 縮小的票券只留一個訊息，放大到看得清楚，票券也縮短。外層寬度固定，標題才不會因此重新換行 */
+  .day-header-ticket { width: 300px; }
+  .day-header-ticket:has(.has-more) { width: 310px; }
+  .day-header-ticket .ticket-stack { width: fit-content; margin-left: auto; }
+  .day-header-ticket .ticket-card { transition: width var(--time), grid-template-columns var(--time); }
+  .day-header-ticket .ticket-key { transform-origin: 0 50%; transition: transform var(--time); }
+  .day-header-ticket :is(.ticket-body > :not(.ticket-key), .ticket-arrival, .ticket-barcode) { transition: opacity 0.2s 0.2s; }
+  .day-header:not(.is-top) .ticket-stack:not(:has(.is-route)) .ticket-card {
+    width: calc(126 * var(--px));
+    grid-template-columns: calc(56 * var(--px)) minmax(0, 1fr) 12px; /* 照片 56 × 50px，和大票券的 105 × 93px 同比例 */
+  }
+  .day-header:not(.is-top) .ticket-stack.has-more { padding-right: calc(5 * var(--px)); }
+  .day-header:not(.is-top) .ticket-under { left: calc(5 * var(--px)); }
+  /* 框線：陰影濾鏡縮小後會糊，改成在後面墊一塊四邊各大 1px、同樣有缺口的底板 */
+  .day-header:not(.is-top) .ticket { isolation: isolate; filter: none; }
+  .day-header:not(.is-top) .ticket:not(.ticket-under) { position: relative; }
+  .day-header:not(.is-top) .ticket::before {
+    --notch: calc(9px - var(--px));
+    content: ''; position: absolute; inset: calc(-1 * var(--px)); z-index: -1;
+    border-radius: calc(8px + var(--px)); background: var(--line);
+    mask: radial-gradient(circle at calc(100% - var(--px)) 50%, transparent var(--notch), #000 calc(var(--notch) + 0.5px));
+  }
+  .day-header:not(.is-top) .ticket-key { transform: translateY(9px) scale(1.55); }
+  .day-header:not(.is-top) .ticket-key.is-route { max-width: 60%; transform: translateY(-14px) scale(1.6); }
+  .day-header:not(.is-top) :is(.ticket-body > :not(.ticket-key), .ticket-arrival, .ticket-barcode) { opacity: 0; transition: opacity 0.1s; }
+
+  .day-header.is-bar { --time: 0.3s ease-out; }
+  /* 長大時：編輯圖示等日期縮回原位才出現，不會疊在一起 */
+  .day-header.is-top .day-header-edit { transition: opacity 0.2s 0.35s; }
+  .day-header:is(.is-away, .is-hidden) { transform: translateY(-72px); visibility: hidden; }
+  .day-header.is-hidden { transition: transform 0.18s ease-in, visibility 0.18s; }
+  .day-header[data-fitting] :is(.day-title, .day-header-date) { transition: none; }
+  .day-header:is(.is-away, [data-jump]), .day-header:is(.is-away, [data-jump]) * { transition: none; } /* 已經在畫面外，直接換成縮小版 */
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-header, .day-header * { transition: none !important; animation: none !important; }
+}

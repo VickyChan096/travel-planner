@@ -1,14 +1,15 @@
-import React, { useEffect, useRef, useState, useImperativeHandle } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useImperativeHandle } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { Spot } from '../data/tripApi';
+import { SectionHeading } from './SectionHeading';
 import { SpotBadge } from './SpotCard';
-import { timeSlot, TripDay } from '../data/tripView';
+import { placesOf, SpotPlace, timeSlot, TripDay } from '../data/tripView';
+import { buildNavigationUrl } from '../utils/googleMapsUrl';
 import { Button } from '@/components/ui/button';
 import { globeStyle } from '../data/globeStyle';
 import { landing } from '../data/landing';
 import {
-  ExternalLink,
   Expand,
   Plus,
   Minus,
@@ -38,25 +39,29 @@ type BasemapId = 'atlas' | 'standard' | 'osm' | 'satellite';
 interface MapPointItem {
   isBackup: boolean;
   id: string;
+  spotId: string; // 起點和終點是同一個行程項目
+  role: SpotPlace['role'];
   label: string;
   lng: number;
   lat: number;
   displayName: string;
 }
 
-type LocatedSpot = Spot & { lat: number; lng: number };
-const hasLocation = (spot: Spot): spot is LocatedSpot => spot.lat !== null && spot.lng !== null;
+const hasLocation = <T extends { lat: number | null; lng: number | null }>(place: T): place is T & { lat: number; lng: number } =>
+  place.lat !== null && place.lng !== null;
 
 // 地圖圖磚一直是淺色，所以標記不跟著夜間模式換色
-const INK = '#111111';
+export const INK = '#2e3135'; // 和 tokens.css 白天的 --ink 相同
 const PAPER = '#ffffff';
 
 const TAIWAN_CENTER: [number, number] = [120.96, 23.7];
 
-// 換了預設底圖，用新的鍵，讓大家先看到和開場地球一樣的底圖
-const BASEMAP_STORAGE_KEY = 'map_basemap_style_v2';
+// 換了預設底圖，用新的鍵，讓大家先看到彩色的標準地圖
+const BASEMAP_STORAGE_KEY = 'map_basemap_style_v3';
+const MAP_TOP = 16; // 桌機固定時離畫面頂的距離；小標題列滑出來時會再往下讓開，見 ItineraryView
+const MAP_BOTTOM = 16;
 const TRAVEL_MS = 2400; // 交接後轉正、拉遠到第一天範圍的時間
-const MAPLIBRE_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+export const MAPLIBRE_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 // 和開場地球同一套黑灰白樣式，攤平成一般地圖
 const ATLAS_STYLE: maplibregl.StyleSpecification = { ...globeStyle('day'), projection: { type: 'mercator' } };
 
@@ -111,8 +116,8 @@ const BASEMAP_OPTIONS: {
   label: string;
   previewTileUrl?: string;
 }[] = [
-  { id: 'atlas', label: '手札地圖' },
   { id: 'standard', label: '標準地圖' },
+  { id: 'atlas', label: '手札地圖' },
   {
     id: 'osm',
     label: 'OSM 街圖',
@@ -153,7 +158,7 @@ const BasemapThumbnail: React.FC<{ id: BasemapId; previewTileUrl?: string; isAct
   return (
     <div
       className={`relative w-8 h-8 overflow-hidden shrink-0 border ${
-        id === 'satellite' ? '' : 'grayscale'
+        id === 'atlas' ? 'grayscale' : ''
       } ${
         isActive
           ? 'border-ink ring-1 ring-ink'
@@ -163,8 +168,8 @@ const BasemapThumbnail: React.FC<{ id: BasemapId; previewTileUrl?: string; isAct
       {id === 'atlas' && (
         <svg viewBox="0 0 32 32" className="w-full h-full block" aria-hidden="true">
           <rect width="32" height="32" fill="#d6d6d6" />
-          <path d="M0,0 L18,0 C16,8 20,14 14,20 C10,24 6,22 0,26 Z" fill="#ffffff" stroke="#111111" strokeWidth="0.8" />
-          <path d="M24,10 C27,12 26,18 22,22 C21,18 22,14 24,10 Z" fill="#ffffff" stroke="#111111" strokeWidth="0.8" />
+          <path d="M0,0 L18,0 C16,8 20,14 14,20 C10,24 6,22 0,26 Z" fill="#ffffff" stroke={INK} strokeWidth="0.8" />
+          <path d="M24,10 C27,12 26,18 22,22 C21,18 22,14 24,10 Z" fill="#ffffff" stroke={INK} strokeWidth="0.8" />
         </svg>
       )}
       {/* Clean fallback mini-map SVG (also used directly for vector 'standard' style) */}
@@ -215,69 +220,47 @@ const BasemapThumbnail: React.FC<{ id: BasemapId; previewTileUrl?: string; isAct
 /** 沒有 label 代表備案。 */
 const RouteRow: React.FC<{ spot: Spot; label?: string; onSelect: (id: string) => void }> = ({ spot, label, onSelect }) => {
   const time = timeSlot(spot);
-  const arrowIndex = spot.category === '交通' ? spot.name.indexOf('→') : -1;
   return (
     <div
       onClick={() => onSelect(spot.id)}
       className="flex items-center gap-3 py-1.5 cursor-pointer hover:underline underline-offset-4"
     >
       <SpotBadge label={label} />
-      <h4 className="flex-1 min-w-0 truncate text-body font-bold">
-        {arrowIndex > 0 ? (
-          <>
-            <span className="text-muted-foreground font-medium">{spot.name.slice(0, arrowIndex).trimEnd()}</span>{' '}
-            {spot.name.slice(arrowIndex)}
-          </>
-        ) : (
-          spot.name
-        )}
+      <h4 className="flex-1 min-w-0 truncate text-body font-normal">
+        {spot.name}
       </h4>
       {time && <span className="text-small text-muted-foreground shrink-0">{time}</span>}
     </div>
   );
 };
 
-/** 當天的站點與交通清單；點一站捲到它的細節 */
-export const RouteList: React.FC<{ day: TripDay; onSelectSpot: (spotId: string) => void; className?: string }> = ({
+interface RouteListProps {
+  day: TripDay;
+  onSelectSpot: (spotId: string) => void;
+  action?: React.ReactNode; // 緊跟在標題後面的圖示按鈕
+  className?: string;
+}
+
+/** 當天的站點清單；點一站捲到它的細節 */
+export const RouteList: React.FC<RouteListProps> = ({
   day,
   onSelectSpot,
+  action,
   className,
 }) => (
     <section className={className}>
-      <h3 className="font-display text-place font-black mb-2">行程清單</h3>
-      {day.spots.map((spot, idx) => {
-        const nextSpot = day.spots[idx + 1];
-        const directionsUrl =
-          nextSpot &&
-          `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(
-            spot.address || spot.name
-          )}&destination=${encodeURIComponent(nextSpot.address || nextSpot.name)}`;
-
-        return (
-          <div key={spot.id}>
-            <RouteRow spot={spot} label={String(idx + 1)} onSelect={onSelectSpot} />
-            {nextSpot && (
-              <p className="ml-[13px] pl-6 py-1 border-l border-line-strong text-small text-muted-foreground">
-                {spot.travelMinutes !== null ? `交通約 ${spot.travelMinutes} 分鐘` : '前往下一站'}
-                <a
-                  href={directionsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-0.5 ml-2 text-ink underline underline-offset-4 hover:no-underline"
-                >
-                  路線
-                  <ExternalLink className="w-3 h-3" />
-                </a>
-              </p>
-            )}
-          </div>
-        );
-      })}
+      <SectionHeading title="行程清單" action={action} isActionNear className="mb-2" />
+      {day.spots.map((spot, idx) => (
+        <div key={spot.id}>
+          {idx > 0 && <div aria-hidden="true" className="ml-[13px] h-2 border-l border-line-strong" />}
+          <RouteRow spot={spot} label={String(idx + 1)} onSelect={onSelectSpot} />
+        </div>
+      ))}
 
       {day.spots.length + day.backups.length === 0 && <p className="py-4 text-body text-muted-foreground">這天還沒有行程</p>}
 
       {day.backups.length > 0 && (
-        <div className="mt-3 pt-2 border-t border-line">
+        <div className="scroll-line mt-3 pt-2 border-t border-line">
           {day.backups.map((spot) => (
             <RouteRow key={spot.id} spot={spot} onSelect={onSelectSpot} />
           ))}
@@ -291,6 +274,51 @@ export const GoogleMapsRouteMap = React.forwardRef<
   GoogleMapsRouteMapProps
 >(({ day, allSpots, onSelectSpot, className }, ref) => {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapBoxRef = useRef<HTMLDivElement | null>(null);
+
+  // 桌機：外框底部一直離畫面底 16px，地圖上移時就跟著長高。裡面的地圖大小固定，只是多露出一截，不用重畫
+  useLayoutEffect(() => {
+    const box = mapBoxRef.current;
+    if (!box) return;
+    const update = () => {
+      const top = Math.max(MAP_TOP, box.parentElement!.getBoundingClientRect().top);
+      box.style.setProperty('--map-height', `${Math.max(240, innerHeight - top - MAP_BOTTOM)}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update); // 標題換行等版面變動
+    observer.observe(document.body);
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    // 小標題列滑出來或收起時，地圖上緣會移動一小段時間，每一格都要跟上
+    const section = box.parentElement!;
+    let frame = 0;
+    const follow = () => {
+      update();
+      frame = requestAnimationFrame(follow);
+    };
+    const start = (event: TransitionEvent) => {
+      if (event.target !== section) return;
+      cancelAnimationFrame(frame);
+      follow();
+    };
+    const stop = (event: TransitionEvent) => {
+      if (event.target !== section) return;
+      cancelAnimationFrame(frame);
+      update();
+    };
+    section.addEventListener('transitionrun', start);
+    section.addEventListener('transitionend', stop);
+    section.addEventListener('transitioncancel', stop);
+    return () => {
+      cancelAnimationFrame(frame);
+      section.removeEventListener('transitionrun', start);
+      section.removeEventListener('transitionend', stop);
+      section.removeEventListener('transitioncancel', stop);
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [className]); // 讓開的距離寫在 className；沒有動畫時不會有 transition 事件，要重新量
   const mapInstanceRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
   const markerByIdRef = useRef<Map<string, maplibregl.Marker>>(new Map());
@@ -319,7 +347,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
       if (saved === 'satellite_pure') return 'satellite';
       if (saved === 'light') return 'osm';
     } catch {}
-    return 'atlas';
+    return 'standard';
   });
   const [isBasemapMenuOpen, setIsBasemapMenuOpen] = useState(false);
   const basemapMenuRef = useRef<HTMLDivElement | null>(null);
@@ -358,6 +386,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
   // Build route GeoJSON from current day spots
   const buildRouteGeoJson = (itinerary: TripDay): GeoJSON.FeatureCollection => {
     const coordinates = itinerary.spots
+      .flatMap(placesOf)
       .filter(hasLocation)
       .map((s) => [s.lng, s.lat] as [number, number]);
 
@@ -479,8 +508,17 @@ export const GoogleMapsRouteMap = React.forwardRef<
     const titleEl = document.createElement('div');
     titleEl.style.cssText =
       'font-weight: 700; font-size: 14px; color: var(--ink); line-height: 1.4; margin-bottom: 8px; padding: 0 18px; white-space: normal; word-break: break-word; overflow-wrap: anywhere;';
-    titleEl.textContent = item.displayName;
+    titleEl.textContent = item.role ? `${item.role}：${item.displayName}` : item.displayName;
     popupContent.appendChild(titleEl);
+
+    const navLink = document.createElement('a');
+    navLink.href = buildNavigationUrl(item);
+    navLink.target = '_blank';
+    navLink.rel = 'noopener noreferrer';
+    navLink.textContent = 'Google 導航';
+    navLink.style.cssText =
+      'display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--ink); padding: 4px 12px; border: 1px solid var(--ink); border-radius: var(--corner-button);';
+    popupContent.appendChild(navLink);
 
     const detailBtn = document.createElement('button');
     detailBtn.type = 'button';
@@ -495,7 +533,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
     };
     detailBtn.onclick = (e) => {
       e.stopPropagation();
-      handleDetailClickRef.current(item.id);
+      handleDetailClickRef.current(item.spotId);
     };
     popupContent.appendChild(detailBtn);
 
@@ -509,19 +547,19 @@ export const GoogleMapsRouteMap = React.forwardRef<
   // Create marker DOM element for an individual spot or ad-hoc item
   const createItemElement = (item: MapPointItem): HTMLDivElement => {
     const el = document.createElement('div');
-    el.title = item.displayName;
+    el.title = item.role ? `${item.role}：${item.displayName}` : item.displayName;
 
-    const { isBackup } = item;
-    const size = isBackup ? 32 : 28;
-    const border = `2px solid ${isBackup ? INK : PAPER}`;
+    const isHollow = item.isBackup || item.role === '終點';
+    const size = isHollow ? 32 : 28;
+    const border = `2px solid ${isHollow ? INK : PAPER}`;
     const fontSize = '14px';
-    const fontWeight = isBackup ? '500' : 'bold';
+    const fontWeight = item.isBackup ? '500' : 'bold';
 
     el.innerHTML = `
       <div style="
         position: relative;
-        background: ${isBackup ? PAPER : INK};
-        color: ${isBackup ? INK : PAPER};
+        background: ${isHollow ? PAPER : INK};
+        color: ${isHollow ? INK : PAPER};
         width: ${size}px;
         height: ${size}px;
         border-radius: 50%;
@@ -588,9 +626,9 @@ export const GoogleMapsRouteMap = React.forwardRef<
 
     // 編號要和清單一致，所以先編號再濾掉沒有座標的地點
     const toItem = (spot: Spot, label: string, isBackup: boolean): MapPointItem[] =>
-      hasLocation(spot)
-        ? [{ isBackup, id: spot.id, label, lng: spot.lng, lat: spot.lat, displayName: spot.name }]
-        : [];
+      placesOf(spot)
+        .filter(hasLocation)
+        .map(({ id, role, name, lng, lat }) => ({ isBackup, id, spotId: spot.id, role, label, lng, lat, displayName: name }));
     const items = [
       ...spots.flatMap((spot, idx) => toItem(spot, String(idx + 1), false)),
       ...backups.flatMap((spot) => toItem(spot, '備', true)),
@@ -759,7 +797,8 @@ export const GoogleMapsRouteMap = React.forwardRef<
       // 1. Scroll smoothly to map section
       const mapEl = document.getElementById('itinerary-map-section');
       const mapBox = mapEl?.getBoundingClientRect();
-      const isInView = mapBox && mapBox.top >= 0 && mapBox.bottom <= innerHeight; // 桌機地圖固定在畫面上，不用捲
+      // 桌機地圖固定在畫面上，不用捲
+      const isInView = matchMedia('(min-width: 1100px)').matches || (mapBox && mapBox.top >= 0 && mapBox.bottom <= innerHeight);
       if (mapEl && !isInView) {
         const header = document.querySelector('header');
         const headerHeight = header ? header.getBoundingClientRect().height : 135;
@@ -825,7 +864,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
     const duration = travel ? TRAVEL_MS : animate ? 300 : 0;
     try {
       const { spots, backups } = latestDayRef.current;
-      const allCoords = [...spots, ...backups].filter(hasLocation).map((s) => [s.lng, s.lat] as [number, number]);
+      const allCoords = [...spots, ...backups].flatMap(placesOf).filter(hasLocation).map((s) => [s.lng, s.lat] as [number, number]);
       if (allCoords.length === 0) return;
 
       if (allCoords.length === 1) {
@@ -834,10 +873,12 @@ export const GoogleMapsRouteMap = React.forwardRef<
         return;
       }
 
+      // 桌機在頁面最上方時，地圖底部有一截還沒露出來，標記不要落在那裡
+      const hidden = Math.max(0, map.getContainer().clientHeight - (mapBoxRef.current?.clientHeight ?? Infinity));
       const bounds = new maplibregl.LngLatBounds(allCoords[0], allCoords[0]);
       allCoords.forEach((coord) => bounds.extend(coord));
       map.fitBounds(bounds, {
-        padding: { top: 45, bottom: 45, left: 45, right: 75 }, // 右邊多留空間，標記才不會被工具列蓋住
+        padding: { top: 45, bottom: 45 + hidden, left: 45, right: 75 }, // 右邊多留空間，標記才不會被工具列蓋住
         maxZoom: 15,
         duration,
         ...(travel && { pitch: 0, bearing: 0 }),
@@ -1116,17 +1157,16 @@ export const GoogleMapsRouteMap = React.forwardRef<
       <div id="itinerary-map-section" className={className}>
         {/* MapLibre Container (supports full screen mode) */}
         <div
+          ref={mapBoxRef}
           data-no-swipe="true"
           className={
             isFullscreen
               ? 'fixed inset-0 z-[9999] w-full h-full bg-subtle'
-              : 'relative w-full h-[360px] sm:h-[480px] desktop:h-auto desktop:aspect-square desktop:max-h-[calc(100vh-120px)] overflow-hidden bg-subtle z-0'
+              : 'relative w-full h-[360px] sm:h-[480px] desktop:h-(--map-height) overflow-hidden bg-subtle z-0'
           }
         >
-          {/* 街道圖轉成灰階；衛星圖和照片一樣保留原色 */}
-          <div className={`w-full h-full ${basemapId === 'satellite' ? '' : '[&_.maplibregl-canvas]:grayscale'}`}>
-            <div ref={mapContainerRef} className="w-full h-full" data-landing-map />
-          </div>
+          {/* 桌機的地圖一直是外框最高時的大小：100vh - MAP_TOP - MAP_BOTTOM */}
+          <div ref={mapContainerRef} className={`w-full h-full ${isFullscreen ? '' : 'desktop:h-[max(240px,calc(100vh-32px))]'}`} data-landing-map />
 
           {/* Fullscreen center exit button only (全螢幕模式上方正中間「退出」按鈕) */}
           {isFullscreen && (

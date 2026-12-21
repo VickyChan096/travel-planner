@@ -1,116 +1,156 @@
-import React, { useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Spot } from '../data/tripApi';
-import { stayText } from '../data/tripView';
+import { hostOf, readNotes, URL_PATTERN } from '../data/spotLinks';
+import { placesOf, SpotPlace, timeSlot } from '../data/tripView';
 import { buildGoogleMapsUrl } from '../utils/googleMapsUrl';
-import { GoogleMapsPinIcon } from './GoogleMapsPinIcon';
+import { GoogleIcon } from './GoogleIcon';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Check, Copy, Edit3, ExternalLink, MapPin, Trash2 } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { cn } from 'cn';
+import { Check, ChevronDown, Copy, Edit3, ExternalLink, MapPin, MapPinOff, Trash2 } from 'lucide-react';
 
-interface ParsedLink {
-  title: string;
-  url: string;
-}
+const NoteLink: React.FC<{ url: string; children: React.ReactNode }> = ({ url, children }) => (
+  <a href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 hover:no-underline">
+    {children}
+    <ExternalLink className="inline ml-1 w-3.5 h-3.5 align-[-1px]" />
+  </a>
+);
 
-const parseDescription = (desc?: string) => {
-  if (!desc) return { text: '', buttons: [] as ParsedLink[] };
-
-  const lines = desc.split('\n');
-  const textLines: string[] = [];
-  const buttons: ParsedLink[] = [];
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line) {
-      textLines.push(rawLine);
-      continue;
-    }
-
-    // Check if the line contains a URL
-    const urlMatch = line.match(/(https?:\/\/[^\s]+)/);
-    if (urlMatch) {
-      const url = urlMatch[1];
-      const prefix = line.substring(0, urlMatch.index).trim();
-      const suffix = line.substring(urlMatch.index! + url.length).trim();
-
-      // Determine if this line is an independent item providing a link
-      const isBulletOrDedicated =
-        /^[\s•\-\*]/.test(rawLine) ||
-        prefix.endsWith('：') ||
-        prefix.endsWith(':') ||
-        prefix.length === 0;
-
-      if (isBulletOrDedicated && suffix.length === 0) {
-        let cleanTitle = prefix
-          .replace(/^[\s•\-\*]+/, '')
-          .replace(/[：:]\s*$/, '')
-          .trim();
-
-        if (!cleanTitle) {
-          try {
-            const parsedUrl = new URL(url);
-            if (
-              parsedUrl.hostname.includes('youtube.com') ||
-              parsedUrl.hostname.includes('youtu.be')
-            ) {
-              cleanTitle = '觀看相關影片';
-            } else if (url.toLowerCase().endsWith('.pdf')) {
-              cleanTitle = '查看相關文件 (PDF)';
-            } else {
-              cleanTitle = '開啟相關連結';
-            }
-          } catch {
-            cleanTitle = '開啟相關連結';
-          }
-        }
-
-        buttons.push({ title: cleanTitle, url });
-        continue;
-      }
-    }
-
-    textLines.push(rawLine);
-  }
-
-  return {
-    text: textLines.join('\n').trim(),
-    buttons,
-  };
-};
-
-const renderTextWithLinks = (text: string) => {
-  const urlRegex = /(https?:\/\/[^\s]+)/g;
-  const parts = text.split(urlRegex);
-  if (parts.length === 1) return text;
-
-  return parts.map((part, i) => {
-    if (part.startsWith('http://') || part.startsWith('https://')) {
-      return (
-        <a
-          key={i}
-          href={part}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline underline-offset-4 hover:no-underline break-all inline-flex items-center gap-1 mx-0.5"
-        >
-          <span>{part}</span>
-          <ExternalLink className="w-3 h-3 shrink-0 inline" />
-        </a>
-      );
-    }
-    return part;
-  });
-};
+/** 句子裡的網址變成連結，只顯示網站，不把整串網址攤開 */
+const renderNotes = (text: string) =>
+  text.split(URL_PATTERN).map((part, i) => (i % 2 ? <NoteLink key={i} url={part}>{hostOf(part)}</NoteLink> : part));
 
 /** 和地圖標記相同的編號；沒有 label 代表備案。 */
 export const SpotBadge: React.FC<{ label?: string }> = ({ label }) => (
   <span
-    className={`w-7 h-7 rounded-full border border-ink flex items-center justify-center shrink-0 text-small font-bold ${
+    className={`size-7 text-small rounded-full border border-ink flex items-center justify-center shrink-0 font-bold ${
       label ? 'bg-ink text-page' : 'bg-page text-ink'
     }`}
   >
     {label || '備'}
   </span>
 );
+
+const FOLDED_LINES = 3;
+const FOLD_MS = 300; // 和下面的 duration-300 相同
+
+/** 太長的說明先收成三行，下一行是一條橫線，右邊接「展開內容」，展開和收起時高度會慢慢變化 */
+const Notes: React.FC<{ text: string }> = ({ text }) => {
+  const textRef = useRef<HTMLParagraphElement>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [hasDots, setHasDots] = useState(true); // 收起的動畫播完，才把第三行結尾換成「…」
+  const [size, setSize] = useState({ full: 0, line: 0 });
+
+  useLayoutEffect(() => {
+    const el = textRef.current!;
+    const measure = () => setSize({ full: el.scrollHeight, line: parseFloat(getComputedStyle(el).lineHeight) });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text]);
+
+  useEffect(() => {
+    if (isOpen) return setHasDots(false);
+    const timer = setTimeout(() => setHasDots(true), FOLD_MS);
+    return () => clearTimeout(timer);
+  }, [isOpen]);
+
+  const canFold = size.full > size.line * (FOLDED_LINES + 1.5); // 只多一行就直接顯示，不用特地收起來
+  const isFolded = canFold && !isOpen;
+
+  const toggle = () => {
+    setIsOpen(!isOpen);
+    // 收起很長的說明時，回到這個行程的開頭，不會掉到後面的行程
+    const card = textRef.current!.closest('article')!;
+    if (isOpen && card.getBoundingClientRect().top < 0) card.scrollIntoView();
+  };
+
+  return (
+    <div>
+      <div
+        style={canFold ? { height: isFolded ? size.line * FOLDED_LINES : size.full } : undefined}
+        className="overflow-hidden transition-[height] duration-300 ease-out motion-reduce:transition-none"
+      >
+        <p ref={textRef} className={`whitespace-pre-line break-words ${isFolded && hasDots ? 'line-clamp-3' : ''}`}>{renderNotes(text)}</p>
+      </div>
+      {canFold && (
+        <button
+          type="button"
+          aria-expanded={isOpen}
+          onClick={toggle}
+          className="relative mt-1 w-full flex items-center gap-0.5 text-muted-foreground hover:text-ink cursor-pointer before:absolute before:-inset-1.5"
+        >
+          <span className="flex-1 mr-2.5 border-t border-line" />
+          {isOpen ? '收起內容' : '展開內容'}
+          <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+        </button>
+      )}
+    </div>
+  );
+};
+
+const isLocated = ({ lat, lng }: SpotPlace) => lat !== null && lng !== null;
+
+const PLACE_ACTIONS = {
+  map: { title: '在圖台定位並放大', icon: <MapPin /> },
+  google: { title: '在 Google Maps 開啟', icon: <GoogleIcon /> },
+};
+
+/** 定位或開 Google 地圖。只有一個地點時直接執行，「A → B」先選要哪一站；地圖上找不到的地點改成去編輯補上位置 */
+const PlaceButton: React.FC<{
+  action: keyof typeof PLACE_ACTIONS;
+  places: SpotPlace[];
+  onFocus: (place: SpotPlace) => void;
+  onFix: () => void;
+}> = ({ action, places, onFocus, onFix }) => {
+  const { title, icon } = PLACE_ACTIONS[action];
+  const isMap = action === 'map';
+
+  if (places.length === 1) {
+    const [place] = places;
+    if (!isMap) {
+      return (
+        <a
+          href={buildGoogleMapsUrl(place)}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-slot="button"
+          className={buttonVariants({ variant: 'ghost', size: 'icon' })}
+          title={title}
+          aria-label={title}
+        >
+          {icon}
+        </a>
+      );
+    }
+    const isFound = isLocated(place);
+    const label = isFound ? title : '地圖上找不到，補上位置';
+    return (
+      <Button type="button" onClick={() => (isFound ? onFocus(place) : onFix())} variant="ghost" size="icon" title={label} aria-label={label}>
+        {isFound ? icon : <MapPinOff className="text-muted-foreground" />}
+      </Button>
+    );
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button type="button" variant="ghost" size="icon" title={title} aria-label={title} />}>{icon}</DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="max-w-72">
+        {places.map((place) => {
+          if (!isMap) return <DropdownMenuItem key={place.id} render={<a href={buildGoogleMapsUrl(place)} target="_blank" rel="noopener noreferrer" />}>{place.name}</DropdownMenuItem>;
+          if (isLocated(place)) return <DropdownMenuItem key={place.id} onClick={() => onFocus(place)}>{place.name}</DropdownMenuItem>;
+          return (
+            <DropdownMenuItem key={place.id} onClick={onFix}>
+              {place.name}
+              <span className="ml-auto pl-3 shrink-0 text-muted-foreground">補上位置</span>
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
 
 interface SpotCardProps {
   spot: Spot;
@@ -125,9 +165,10 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
   const [isCopied, setIsCopied] = useState(false);
   const [isImageBroken, setIsImageBroken] = useState(false);
   const isBackup = number === undefined;
-  const { lat, lng } = spot;
-  const stay = stayText(spot);
-  const { text, buttons } = parseDescription(spot.description);
+  const hasPhoto = Boolean(spot.image) && !isImageBroken;
+  const places = placesOf(spot);
+  const time = timeSlot(spot);
+  const { text, links } = readNotes(spot);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(spot.address);
@@ -138,21 +179,78 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
   return (
     <article
       id={`spot-${spot.id}`}
-      className="grid sm:grid-cols-[116px_minmax(0,1fr)] lg:grid-cols-[140px_minmax(0,5fr)_minmax(0,6fr)] desktop:grid-cols-[88px_minmax(0,1fr)] gap-x-6 lg:gap-x-10 desktop:gap-x-6 gap-y-3 py-8 border-t border-line first-of-type:border-t-0 scroll-mt-36 sm:scroll-mt-40 desktop:scroll-mt-[100px]"
+      className="scroll-line flex gap-4 py-6 border-t border-line first-of-type:border-t-0 text-body scroll-mt-36 sm:scroll-mt-40 desktop:scroll-mt-[100px]"
     >
-      <div className="flex sm:flex-col items-center sm:items-start gap-x-3 gap-y-1 text-small text-muted-foreground">
-        <SpotBadge label={isBackup ? undefined : String(number)} />
-        {spot.start && <span className="sm:mt-2 font-display text-place font-medium text-ink">{spot.start}</span>}
-        {spot.end && <span>到 {spot.end}</span>}
-        {stay && <span>停留 {stay}</span>}
+      <div className="flex-1 min-w-0 space-y-5">
+        <div>
+          <p className="tabular-nums">
+            {isBackup ? '備案' : `第 ${number} 站`}
+            {time && (
+              <>
+                <span aria-hidden="true" className="mx-2">|</span>
+                {time}
+              </>
+            )}
+          </p>
+          <h4 className="font-display text-note leading-7 font-black break-words">{spot.name}</h4>
+          {spot.address && (
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="mt-0.5 text-left text-small text-muted-foreground break-words hover:text-ink cursor-pointer"
+              title={isCopied ? '已複製' : '複製地址'}
+            >
+              {spot.address}
+              {isCopied ? <Check className="inline ml-1.5 w-4 h-4 align-[-2px]" /> : <Copy className="inline ml-1.5 w-4 h-4 align-[-2px]" />}
+            </button>
+          )}
+        </div>
+
+        {text && <Notes text={text} />}
+
+        {links.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {links.map(({ name, url }, index) => (
+              <a
+                key={index}
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-slot="button"
+                className={cn(buttonVariants({ variant: 'outline' }), 'max-w-full')}
+              >
+                <span className="truncate">{name || hostOf(url)}</span>
+                <ExternalLink />
+              </a>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center -ml-[12px] desktop:-ml-[8px]">
+          {(['map', 'google'] as const).map((action) => (
+            <PlaceButton
+              key={action}
+              action={action}
+              places={places}
+              onFocus={({ id, lng, lat }) => onFocusOnMap(id, lng!, lat!)}
+              onFix={() => onEdit(spot)}
+            />
+          ))}
+          <Button type="button" onClick={() => onEdit(spot)} variant="ghost" size="icon" title="編輯" aria-label={`編輯${spot.name}`}>
+            <Edit3 />
+          </Button>
+          <Button type="button" onClick={() => onDelete(spot)} variant="ghost" size="icon" title="刪除" aria-label={`刪除${spot.name}`}>
+            <Trash2 />
+          </Button>
+        </div>
       </div>
 
-      {spot.image && !isImageBroken && (
+      {hasPhoto && (
         <button
           type="button"
           data-allow-swipe
           onClick={() => onOpenImage({ url: spot.image, title: spot.name })}
-          className="sm:col-start-2 lg:col-start-3 lg:row-start-1 desktop:col-start-2 desktop:row-start-2 self-start w-full aspect-[3/2] overflow-hidden rounded-box bg-subtle cursor-zoom-in"
+          className="w-[120px] tablet:w-[184px] aspect-square shrink-0 self-start overflow-hidden bg-subtle cursor-zoom-in"
           aria-label={`放大${spot.name}的照片`}
         >
           <img
@@ -166,86 +264,6 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
           />
         </button>
       )}
-
-      <div className="sm:col-start-2 lg:row-start-1 min-w-0 space-y-3 text-body">
-        <div>
-          <h4 className="font-display text-place font-black break-words">{spot.name}</h4>
-          {(spot.category || isBackup) && (
-            <p className="text-small text-muted-foreground">{[isBackup && '備案，有空再去', spot.category].filter(Boolean).join('・')}</p>
-          )}
-        </div>
-
-        {text && <p className="font-note text-note whitespace-pre-line break-words">{renderTextWithLinks(text)}</p>}
-
-        {buttons.length > 0 && (
-          <div className="flex flex-col items-start gap-1.5">
-            {buttons.map((button, index) => (
-              <a
-                key={index}
-                href={button.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 underline underline-offset-4 hover:no-underline"
-              >
-                {button.title}
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-              </a>
-            ))}
-          </div>
-        )}
-
-        {spot.transport && (
-          <p className="whitespace-pre-line break-words">
-            <span className="font-bold">交通建議：</span>
-            {spot.transport}
-          </p>
-        )}
-
-        {spot.address && (
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="flex items-start gap-1.5 text-left text-small text-muted-foreground hover:text-ink cursor-pointer"
-            title={isCopied ? '已複製' : '複製地址'}
-          >
-            {isCopied ? <Check className="w-4 h-4 mt-[3px] shrink-0" /> : <Copy className="w-4 h-4 mt-[3px] shrink-0" />}
-            <span className="break-all">{spot.address}</span>
-          </button>
-        )}
-
-        <div className="flex flex-wrap items-center -ml-[12px] desktop:-ml-[8px]">
-          {lat !== null && lng !== null && (
-            <Button
-              type="button"
-              onClick={() => onFocusOnMap(spot.id, lng, lat)}
-              variant="ghost"
-              size="icon"
-              title="在圖台定位並放大"
-              aria-label="在圖台定位並放大"
-            >
-              <MapPin />
-            </Button>
-          )}
-          <a
-            href={buildGoogleMapsUrl(spot)}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-slot="button"
-            className={buttonVariants({ variant: 'ghost', size: 'icon' })}
-            title="在 Google Maps 開啟"
-            aria-label="在 Google Maps 開啟"
-          >
-            <GoogleMapsPinIcon className="grayscale" />
-          </a>
-          <Button type="button" onClick={() => onEdit(spot)} variant="ghost" size="icon" title="編輯" aria-label={`編輯${spot.name}`}>
-            <Edit3 />
-          </Button>
-          <Button type="button" onClick={() => onDelete(spot)} variant="ghost" size="icon" title="刪除" aria-label={`刪除${spot.name}`}>
-            <Trash2 />
-          </Button>
-          {(lat === null || lng === null) && <span className="ml-3 text-small text-muted-foreground">地圖上找不到，可補上地址</span>}
-        </div>
-      </div>
     </article>
   );
 };

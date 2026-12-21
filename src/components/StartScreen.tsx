@@ -123,7 +123,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
     // 行程頁的地圖先擺成地圖框中心看過去的鏡頭，縮進去時兩邊看起來一樣
     const camera = globeRef.current?.cameraAt(box.left + box.width / 2, box.top + box.height / 2);
     if (camera) landing.place(camera);
-    const sides = [box.top, innerWidth - box.right, Math.max(0, innerHeight - box.bottom), box.left] as const;
+    const sides = [box.top, innerWidth - box.right, Math.max(0, innerHeight - target.parentElement!.getBoundingClientRect().bottom), box.left] as const; // 地圖比外框高，底部以外框為準
     let startedAt = 0;
     let frame = 0;
     const step = (now: number) => {

@@ -11,14 +11,14 @@
   --surface: #ffffff;
   --subtle: #f4f4f4; /* 滑過、次要區塊 */
 
-  --ink: #111111;
+  --ink: #2e3135; /* 鐵灰，純黑在大標和粗線上太重 */
   --muted-foreground: #5e5e5e;
 
   --line: #d9d9d9; /* 分隔線 */
-  --line-strong: #111111; /* 章節粗線、輸入框底線 */
+  --line-strong: var(--ink); /* 章節粗線、輸入框底線 */
 
-  /* 反白：主要按鈕、選取中、地球上的標籤。用鐵灰，比文字的黑淡一點 */
-  --invert: #2e3135;
+  /* 反白：主要按鈕、選取中、地球上的標籤。和文字同色 */
+  --invert: var(--ink);
   --invert-hover: #464a4f;
   --on-invert: #ffffff;
 

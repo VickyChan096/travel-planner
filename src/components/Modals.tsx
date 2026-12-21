@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
-import { BACKUP_STATUS, Spot, SPOT_CATEGORIES, SpotInput, Trip, TripInput } from '../data/tripApi';
+import { BACKUP_STATUS, FoundPlace, MAX_THEME, Spot, SPOT_CATEGORIES, SpotInput, Ticket, TICKET_KINDS, TICKET_TYPES, TicketInput, Trip, TripInput } from '../data/tripApi';
 import { parsePoint } from '../data/destination';
-import { TripDay } from '../data/tripView';
+import { MAX_LINKS, readNotes, SpotLink, writeNotes } from '../data/spotLinks';
+import { placesOf, routeEnds, TripDay } from '../data/tripView';
 import { ColorPicker } from './ColorPicker';
+import { PlaceField, toPlaceFields, urlIn } from './PlaceField';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { RefreshCw, Trash2, X } from 'lucide-react';
+import { Plus, RefreshCw, Trash2, X } from 'lucide-react';
 
 interface ModalProps {
   title: string;
@@ -205,16 +207,60 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, canSetPlace,
   );
 };
 
+const dayOptions = (days: TripDay[]) => [
+  ...days.map((day) => ({ value: day.key, label: day.key ? `${day.label} - ${day.dateStr}` : '未排日期' })),
+  ...(days.every((day) => day.key) ? [{ value: '', label: '未排日期' }] : []),
+];
+
 interface SpotFormModalProps {
   spot?: Spot; // 沒有代表新增
   days: TripDay[];
   defaultDate: string;
+  hasLinksColumn: boolean; // 舊版腳本沒有「相關連結」欄位
+  onLocate: (text: string) => Promise<FoundPlace | null>;
   onClose: () => void;
   onSave: (item: SpotInput) => Promise<void>;
 }
 
-export const SpotFormModal: React.FC<SpotFormModalProps> = ({ spot, days, defaultDate, onClose, onSave }) => {
+const EMPTY_LINK: SpotLink = { name: '', url: '' };
+
+/** 名稱和網址一列一個，第一列旁邊的 + 可以再加，最多三個 */
+const LinksField: React.FC<{ links: SpotLink[]; onChange: (links: SpotLink[]) => void }> = ({ links, onChange }) => {
+  const setLink = (index: number, change: Partial<SpotLink>) => onChange(links.map((link, i) => (i === index ? { ...link, ...change } : link)));
+  return (
+    <div role="group" aria-label="相關連結">
+      <span className="block text-small text-muted-foreground">相關連結（最多 {MAX_LINKS} 個）</span>
+      {links.map(({ name, url }, index) => (
+        <div key={index} className="mb-2 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] items-center gap-3">
+          <Input type="text" aria-label={`第 ${index + 1} 個連結的名稱`} placeholder="名稱" value={name} onChange={(e) => setLink(index, { name: e.target.value })} />
+          <Input
+            type="url"
+            pattern="https?://.*"
+            required={Boolean(name.trim())}
+            aria-label={`第 ${index + 1} 個連結的網址`}
+            placeholder="https://"
+            value={url}
+            onChange={(e) => setLink(index, { url: e.target.value })}
+          />
+          {index === 0 ? (
+            <Button type="button" variant="ghost" size="icon" title="再加一個連結" aria-label="再加一個連結" disabled={links.length >= MAX_LINKS} onClick={() => onChange([...links, EMPTY_LINK])}>
+              <Plus />
+            </Button>
+          ) : (
+            <Button type="button" variant="ghost" size="icon" title="移除這個連結" aria-label={`移除第 ${index + 1} 個連結`} onClick={() => onChange(links.filter((_, i) => i !== index))}>
+              <X />
+            </Button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export const SpotFormModal: React.FC<SpotFormModalProps> = ({ spot, days, defaultDate, hasLinksColumn, onLocate, onClose, onSave }) => {
   const { isBusy, error, submit } = useSubmit();
+  const [notes] = useState(() => readNotes(spot || { description: '' }));
+  const [links, setLinks] = useState<SpotLink[]>(notes.links.length ? notes.links : [EMPTY_LINK]);
   const [form, setForm] = useState<SpotInput>(() => ({
     date: spot ? spot.date : defaultDate,
     start: spot?.start || '',
@@ -224,30 +270,49 @@ export const SpotFormModal: React.FC<SpotFormModalProps> = ({ spot, days, defaul
     status: spot?.status || '確定',
     address: spot?.address || '',
     mapUrl: spot?.mapUrl || '',
-    transport: spot?.transport || '',
-    travelMinutes: spot?.travelMinutes ?? '',
-    description: spot?.description || '',
+    endPlace: spot?.endPlace || '',
+    description: notes.text,
     image: spot?.image || '',
   }));
 
-  const set = (key: keyof SpotInput, value: string | number) => setForm((prev) => ({ ...prev, [key]: value }));
-  const bind = (key: Exclude<keyof SpotInput, 'travelMinutes'>) => ({
+  const set = (key: keyof SpotInput, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+  const bind = (key: keyof SpotInput) => ({
     value: form[key],
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       set(key, e.target.value),
   });
+
+  const ends = routeEnds(form);
+  const saved = spot ? placesOf(spot) : [];
+  /** 沒填位置時是用名稱找的，名稱改了就不能再用舊的位置 */
+  const savedPoint = (index: number, name: string) => {
+    const place = saved[index];
+    if (!place || place.lat === null || place.lng === null) return null;
+    return place.address || place.mapUrl || place.name === name ? { lat: place.lat, lng: place.lng } : null;
+  };
 
   return (
     <Modal title={spot ? '編輯行程' : '新增行程'} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          submit(() => onSave({ ...form, name: form.name.trim() }));
+          submit(() => onSave({ ...form, ...writeNotes(form.description.trim(), links, hasLinksColumn), name: form.name.trim(), endPlace: ends ? form.endPlace : '' }));
         }}
         className="space-y-4"
       >
         <Field label="地點或活動" required>
-          <Input type="text" required pattern=".*\S.*" placeholder="如：大溪老街" {...bind('name')} />
+          <Input
+            type="text"
+            required
+            pattern=".*\S.*"
+            placeholder="如：大溪老街；搭車寫 台北車站 → 台南站"
+            value={form.name}
+            onChange={(e) => {
+              const name = e.target.value.replace(/[-=]>/g, '→'); // 箭頭不好打，也接受 ->
+              // 剛寫成「A → B」時順便換成交通，之後仍可自己改
+              setForm((prev) => ({ ...prev, name, category: name.includes('→') && !prev.name.includes('→') && prev.category !== '航班' ? '交通' : prev.category }));
+            }}
+          />
         </Field>
 
         <div className="grid grid-cols-2 gap-3">
@@ -255,10 +320,7 @@ export const SpotFormModal: React.FC<SpotFormModalProps> = ({ spot, days, defaul
             <Picker
               value={form.date}
               onChange={(date) => set('date', date)}
-              options={[
-                ...days.map((day) => ({ value: day.key, label: day.key ? `${day.label} - ${day.dateStr}` : '未排日期' })),
-                ...(days.every((day) => day.key) ? [{ value: '', label: '未排日期' }] : []),
-              ]}
+              options={dayOptions(days)}
             />
           </Field>
           <Field label="狀態">
@@ -280,32 +342,149 @@ export const SpotFormModal: React.FC<SpotFormModalProps> = ({ spot, days, defaul
           <Field label="類別">
             <Picker value={form.category} onChange={(category) => set('category', category)} options={toOptions(SPOT_CATEGORIES)} />
           </Field>
-          <Field label="到下一站（分鐘）">
-            <Input
-              type="number"
-              min="0"
-              value={form.travelMinutes}
-              onChange={(e) => set('travelMinutes', e.target.value === '' ? '' : Number(e.target.value))}
-            />
-          </Field>
         </div>
 
-        <Field label="地址">
-          <Input type="text" placeholder="填了地址，地圖上的位置會更準" {...bind('address')} />
-        </Field>
-        <Field label="Google Maps 連結">
-          <Input type="url" pattern="https://.*" placeholder="https://" {...bind('mapUrl')} />
-        </Field>
+        <PlaceField
+          label={ends ? `起點位置（${ends[0]}）` : '地點位置'}
+          defaultText={spot?.mapUrl || spot?.address || ''}
+          savedPoint={savedPoint(0, ends ? ends[0] : form.name.trim())}
+          savedAddress={spot?.address || ''}
+          onLocate={onLocate}
+          onChange={(text, place) =>
+            setForm((prev) => ({ ...prev, ...toPlaceFields(text, place), name: prev.name.trim() ? prev.name : place?.name || '' }))
+          }
+        />
+        {ends && (
+          <PlaceField
+            label={`終點位置（${ends[1]}）`}
+            defaultText={form.endPlace || ''}
+            savedPoint={savedPoint(1, ends[1])}
+            savedAddress={saved[1]?.address || ''}
+            onLocate={onLocate}
+            onChange={(text) => set('endPlace', urlIn(text) || text.trim())}
+          />
+        )}
         <Field label="說明">
           <Textarea rows={3} {...bind('description')} />
         </Field>
-        <Field label="交通建議">
-          <Input type="text" {...bind('transport')} />
-        </Field>
+        <LinksField links={links} onChange={setLinks} />
         <Field label="圖片網址">
           <Input type="url" pattern="https://.*" placeholder="https://" {...bind('image')} />
         </Field>
 
+        <FormActions isBusy={isBusy} error={error} onClose={onClose} />
+      </form>
+    </Modal>
+  );
+};
+
+interface TicketFormModalProps {
+  ticket?: Ticket; // 沒有代表新增
+  days: TripDay[];
+  defaultDate: string;
+  onClose: () => void;
+  onSave: (item: TicketInput) => Promise<void>;
+}
+
+export const TicketFormModal: React.FC<TicketFormModalProps> = ({ ticket, days, defaultDate, onClose, onSave }) => {
+  const { isBusy, error, submit } = useSubmit();
+  const [form, setForm] = useState<TicketInput>(() => ({
+    date: ticket ? ticket.date : defaultDate,
+    type: ticket?.type || TICKET_TYPES[0],
+    kind: ticket?.kind || TICKET_KINDS[0],
+    company: ticket?.company || '',
+    number: ticket?.number || '',
+    from: ticket?.from || '',
+    to: ticket?.to || '',
+    departure: ticket?.departure || '',
+    arrival: ticket?.arrival || '',
+    duration: ticket?.duration || '',
+  }));
+
+  const set = (key: keyof TicketInput, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+  const bind = (key: keyof TicketInput) => ({
+    value: form[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => set(key, e.target.value),
+  });
+
+  return (
+    <Modal title={ticket ? '編輯交通票券' : '新增交通票券'} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit(() => onSave({ ...form, from: form.from.trim(), to: form.to.trim() }));
+        }}
+        className="space-y-4"
+      >
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="交通工具">
+            <Picker value={form.type} onChange={(type) => set('type', type)} options={toOptions(TICKET_TYPES)} />
+          </Field>
+          <Field label="行程">
+            <Picker value={form.kind} onChange={(kind) => set('kind', kind)} options={toOptions(TICKET_KINDS)} />
+          </Field>
+          <Field label="出發地" required>
+            <Input type="text" required pattern=".*\S.*" placeholder="如：台北" {...bind('from')} />
+          </Field>
+          <Field label="目的地" required>
+            <Input type="text" required pattern=".*\S.*" placeholder="如：台南" {...bind('to')} />
+          </Field>
+          <Field label="出發時間">
+            <Input type="time" {...bind('departure')} />
+          </Field>
+          <Field label="抵達時間">
+            <Input type="time" {...bind('arrival')} />
+          </Field>
+        </div>
+
+        <Field label="日期">
+          <Picker value={form.date} onChange={(date) => set('date', date)} options={dayOptions(days)} />
+        </Field>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="公司">
+            <Input type="text" {...bind('company')} />
+          </Field>
+          <Field label="車次或航班號碼">
+            <Input type="text" {...bind('number')} />
+          </Field>
+        </div>
+        <Field label="所需時間">
+          <Input type="text" placeholder={form.type === '飛機' ? '如：3 小時 10 分鐘' : '不填會自動計算'} {...bind('duration')} />
+        </Field>
+
+        <FormActions isBusy={isBusy} error={error} onClose={onClose} />
+      </form>
+    </Modal>
+  );
+};
+
+interface ThemeFormModalProps {
+  day: TripDay;
+  onClose: () => void;
+  onSave: (theme: string) => Promise<void>;
+}
+
+export const ThemeFormModal: React.FC<ThemeFormModalProps> = ({ day, onClose, onSave }) => {
+  const { isBusy, error, submit } = useSubmit();
+  const [theme, setTheme] = useState(day.theme);
+
+  return (
+    <Modal title={`編輯${day.label}的主題`} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit(() => onSave(theme.replace(/\s*\n\s*/g, ' ').trim())); // 標題只有一行，換行改成空格
+        }}
+        className="space-y-4"
+      >
+        <Field label={`主題（最多 ${MAX_THEME} 字，留空會顯示目的地）`}>
+          <Textarea rows={3} maxLength={MAX_THEME} placeholder="如：淺草散步、晴空塔夜景" value={theme} onChange={(e) => setTheme(e.target.value)} />
+          <span className="block mt-1 text-right text-small text-muted-foreground">
+            {theme.length > MAX_THEME && '太長了，請刪短一點　'}
+            {theme.length} / {MAX_THEME}
+          </span>
+        </Field>
         <FormActions isBusy={isBusy} error={error} onClose={onClose} />
       </form>
     </Modal>

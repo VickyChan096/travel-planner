@@ -44,7 +44,7 @@ export const TripRail: React.FC<TripRailProps> = ({
   const [brokenCover, setBrokenCover] = useState("");
 
   return (
-    <aside className="trip-desk-rail hidden desktop:flex flex-col sticky top-0 h-screen overflow-y-auto px-6 pt-8 pb-6">
+    <aside className="trip-desk-rail hidden desktop:flex desktop:row-span-2 flex-col sticky top-0 h-screen overflow-y-auto px-6 pt-4 pb-6">
       <div>
         {/* 旅行的封面照片；沒有封面或打不開先留白 */}
         <div className="h-[120px] overflow-hidden">
@@ -81,7 +81,7 @@ export const TripRail: React.FC<TripRailProps> = ({
                   aria-pressed={isActive}
                   title={`${day.label} ${day.dateStr}`}
                   onClick={() => onSelectDay(day.key)}
-                  className={`size-8 rounded-full border flex items-center justify-center text-small font-bold cursor-pointer ${
+                  className={`size-8 border flex items-center justify-center text-small font-bold cursor-pointer ${
                     isActive
                       ? "bg-(--trip-fill,var(--invert)) border-(--trip-fill,var(--invert)) text-white"
                       : "border-ink hover:bg-subtle"
