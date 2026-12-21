@@ -129,7 +129,7 @@ export default function App() {
     <>
       {hasArrived &&
         (data ? (
-          <TripScreen key={data.trip.id} data={data} app={app} onLeave={leave} />
+          <TripScreen key={data.trip.id} data={data} app={app} onLeave={leave} isLanding={isFadingOut} />
         ) : (
           <main className="min-h-screen bg-page font-body text-body flex flex-col items-center justify-center gap-4 p-5 text-ink">
             {loadError || (
@@ -178,10 +178,22 @@ interface TripScreenProps {
   data: TripData;
   app: ReturnType<typeof useTrips>;
   onLeave: () => void;
+  isLanding: boolean; // 從開場畫面飛進來的
 }
 
-const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
+const ENTER_MS = 2000; // 進場動畫全部播完的時間（含延遲），要比 trip-desk.css 的動畫久
+const CONTENT_WAIT = 350; // 線條開始後多久，標題和左欄內容才進場
+
+const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave, isLanding }) => {
   const [currentTab, setCurrentTab] = useState<NavigationTab>('itinerary');
+  // 剛進入行程頁時，先長出兩條框架線，標題和左欄內容再進場；開場地圖縮小到一半、露出後面的頁面才開始
+  const [isEntering, setIsEntering] = useState(true);
+  const [lineDelay] = useState(isLanding ? 450 : 100);
+  const [contentAt] = useState(() => performance.now() + lineDelay + CONTENT_WAIT);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsEntering(false), ENTER_MS);
+    return () => clearTimeout(timer);
+  }, []);
   const [dayKey, setDayKey] = useState<string | null>(null);
   const [isEditingTrip, setIsEditingTrip] = useState(false);
   const days = useMemo(() => buildDays(data), [data]);
@@ -195,10 +207,13 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
   };
   const links = data.links.filter((link) => /^https?:\/\//i.test(link.url));
 
+  // 底部留白讓右下角的浮動按鈕不會蓋住內容。有頁尾連結時可以少留，記帳的編輯和刪除在最右邊，要多留一點
+  const bottomSpace = links.length === 0 ? 'pb-36' : `pb-16 ${currentTab === 'expenses' ? 'desktop:pb-20' : 'desktop:pb-8'}`;
+
   return (
     <div
-      className="trip-desk min-h-screen bg-page flex flex-col desktop:grid desktop:grid-cols-[292px_minmax(0,1fr)] desktop:items-start font-body text-ink selection:bg-invert selection:text-on-invert"
-      style={color ? ({ '--trip': color, '--trip-fill': color } as React.CSSProperties) : undefined}
+      className={`trip-desk ${isEntering ? `is-entering ${isLanding ? '' : 'is-fresh'}` : ''} min-h-screen bg-page flex flex-col desktop:grid desktop:grid-cols-[292px_minmax(0,1fr)] desktop:items-start font-body text-ink selection:bg-invert selection:text-on-invert`}
+      style={{ '--line-delay': `${lineDelay}ms`, '--content-delay': `${lineDelay + CONTENT_WAIT}ms`, ...(color && { '--trip': color, '--trip-fill': color }) } as React.CSSProperties}
     >
       <Header currentTab={currentTab} onSelectTab={setCurrentTab} data={data} isOwner={app.isOwner} onLeave={onLeave} />
       <TripRail
@@ -213,7 +228,7 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
         onEdit={() => setIsEditingTrip(true)}
       />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 desktop:px-10 desktop:mx-0 desktop:max-w-[1360px] pt-6 sm:pt-8 desktop:pt-9 pb-36">
+      <main className={`flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 desktop:px-10 desktop:mx-0 desktop:max-w-none pt-6 sm:pt-8 desktop:pt-4 ${bottomSpace}`}>
         {app.error && (
           <p role="alert" className="alert-text mb-6">
             {app.error}。目前顯示的是上次讀到的資料。
@@ -226,11 +241,16 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
             isLoading={app.isLoading}
             onReload={app.reload}
             onSaveSpot={(item, existing) => app.saveItem('spots', item, existing)}
+            onLocate={app.locatePlace}
             onDeleteSpot={(spot) => app.deleteItem('spots', spot)}
+            onSaveTicket={(item, existing) => app.saveItem('tickets', item, existing)}
+            onDeleteTicket={(ticket) => app.deleteItem('tickets', ticket)}
+            onSaveTheme={(item, existing) => app.saveItem('days', item, existing)}
             isOwner={app.isOwner}
             onImport={(content) => app.importTrip(content, data.trip.id)}
             selectedKey={activeDayKey}
             onSelectDay={setDayKey}
+            enterAt={contentAt}
           />
         )}
 
@@ -318,8 +338,8 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave }) => {
       )}
 
       {links.length > 0 && (
-        <footer className="bg-page border-t border-line py-3.5 mt-6 text-small">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-ink">
+        <footer className="bg-page border-t border-line py-3.5 mt-6 desktop:mt-0 desktop:mx-10 desktop:col-start-2 text-small">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 desktop:max-w-none desktop:px-0 flex flex-wrap items-center justify-center desktop:justify-start gap-4 sm:gap-6 text-ink">
             {links.map((link) => (
               <a
                 key={link.id}

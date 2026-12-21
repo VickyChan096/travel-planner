@@ -29,12 +29,15 @@ export type TripInput = Pick<Trip, 'name' | 'startDate' | 'endDate' | 'destinati
   color: string;
 };
 
+export const TICKET_TYPES = ['高鐵', '台鐵', '客運', '飛機', '出租車', '船', '其他']; // 要和 Code.gs 的選項一致
+export const TICKET_KINDS = ['去程', '回程', '轉乘'];
+
 export interface Ticket {
   id: string;
   version: string;
   date: string;
-  type: string; // 高鐵、台鐵、客運、飛機、船、其他
-  kind: string; // 去程、回程、轉乘
+  type: string; // TICKET_TYPES
+  kind: string; // TICKET_KINDS
   company: string;
   number: string; // 車次或航班號碼
   from: string;
@@ -44,12 +47,18 @@ export interface Ticket {
   duration: string;
 }
 
+export type TicketInput = Omit<Ticket, 'id' | 'version'>;
+
 export interface DayTheme {
   id: string;
   version: string;
   date: string;
   theme: string;
 }
+
+export const MAX_THEME = 30; // 每日主題的字數，再長標題兩行放不下
+
+export type DayThemeInput = Omit<DayTheme, 'id' | 'version'>;
 
 export const SPOT_CATEGORIES = ['景點', '餐廳', '購物', '住宿', '交通', '航班', '其他'];
 export const BACKUP_STATUS = '備案';
@@ -65,18 +74,27 @@ export interface Spot {
   status: string;
   address: string;
   mapUrl: string;
-  transport: string;
-  travelMinutes: number | null;
+  endPlace?: string; // 「A → B」的終點：連結、地址或座標。舊版腳本沒有這三欄
+  endLat?: number | null;
+  endLng?: number | null;
   description: string;
+  links?: string; // 相關連結，一行一個「名稱：網址」。舊版腳本沒有這欄
   image: string;
   lat: number | null; // 座標由腳本查詢，查不到時為 null
   lng: number | null;
 }
 
-/** 可以由 App 寫入的欄位；數字欄位用空字串代表清空。 */
-export type SpotInput = Omit<Spot, 'id' | 'version' | 'lat' | 'lng' | 'travelMinutes'> & {
-  travelMinutes: number | '';
-};
+/** 可以由 App 寫入的欄位。 */
+export type SpotInput = Omit<Spot, 'id' | 'version' | 'lat' | 'lng' | 'endLat' | 'endLng'>;
+
+/** 用連結、地址或座標查到的位置 */
+export interface FoundPlace {
+  lat: number;
+  lng: number;
+  address: string;
+  name: string; // 只有完整的地點連結才有
+  isExact: boolean; // false 代表只找到相近的位置
+}
 
 export const EXPENSE_CATEGORIES = ['餐飲', '交通', '購物', '門票', '住宿', '其他'];
 export const PAYMENT_METHODS = ['現金', '信用卡', '交通卡', '行動支付'];

@@ -2,8 +2,11 @@
 // 記帳和清單刻意不放進來，避免 AI 改到，也不會把花費交給它。
 import { LineCounter, parseDocument, stringify, visit } from 'yaml';
 import {
+  MAX_THEME,
   BACKUP_STATUS,
   SPOT_CATEGORIES,
+  TICKET_KINDS,
+  TICKET_TYPES,
   TableChanges,
   TripData,
   TripImport,
@@ -47,9 +50,9 @@ const SPOT_FIELDS: FieldDef[] = [
   { key: 'status', label: '狀態', options: ['確定', BACKUP_STATUS] },
   { key: 'address', label: '地址' },
   { key: 'mapUrl', label: '地圖連結', type: 'url' },
-  { key: 'transport', label: '交通方式' },
-  { key: 'travelMinutes', label: '到下一站分鐘', type: 'number' },
+  { key: 'endPlace', label: '終點位置' },
   { key: 'description', label: '說明' },
+  { key: 'links', label: '相關連結' },
   { key: 'image', label: '圖片', type: 'url' },
 ];
 
@@ -66,8 +69,8 @@ const TICKETS: Section = {
   title: '交通票券',
   fields: [
     { key: 'date', label: '日期', type: 'date' },
-    { key: 'type', label: '交通工具', options: ['高鐵', '台鐵', '客運', '飛機', '船', '其他'] },
-    { key: 'kind', label: '行程', options: ['去程', '回程', '轉乘'] },
+    { key: 'type', label: '交通工具', options: TICKET_TYPES },
+    { key: 'kind', label: '行程', options: TICKET_KINDS },
     { key: 'company', label: '公司' },
     { key: 'number', label: '車次或航班' },
     { key: 'from', label: '出發地', required: true },
@@ -102,8 +105,8 @@ const RULES = `這是旅行 App 的行程檔，可以交給 AI 修改，也可�
 2. 有輸出的日子，要列出當天全部的地點。沒改的地點只寫編號就好；要刪除的地點不要列出來。交通票券也是一樣。
 3. 「${ID}」用來辨認原本的資料：請保留，移到別天時也一起帶走，並輸出原本那天和新的那天。新增的項目不要寫編號。
 4. 欄位沒寫代表維持原樣，要清空請寫 ""。
-5. 日期寫 2026-04-01，時間寫 09:00 - 10:30（24 小時制，也可以只寫開始時間）。
-6. 類別只能是：${SPOT_CATEGORIES.join('、')}。狀態只能是：確定、${BACKUP_STATUS}。
+5. 日期寫 2026-04-01，時間寫 09:00 - 10:30（24 小時制，也可以只寫開始時間）。每天的主題最多 ${MAX_THEME} 個字。
+6. 類別只能是：${SPOT_CATEGORIES.join('、')}。狀態只能是：確定、${BACKUP_STATUS}。搭車寫成一個地點，名稱是「A站 → B站」、類別是交通，地址寫 A 站，終點位置寫 B 站的地址。
 7. 時間要合理：留意營業時間、交通時間，同一天的地點不要重疊。不確定的資訊請告訴我，不要自己編。
 8. 文字裡有冒號或 # 時，請用雙引號包起來。`;
 
@@ -119,9 +122,7 @@ const EXAMPLE = {
           名稱: '赤崁樓',
           類別: '景點',
           地址: '台南市中西區民族路二段212號',
-          交通方式: '從火車站搭公車',
-          到下一站分鐘: 10,
-          說明: '先看古蹟，再去附近吃小吃',
+          說明: '從火車站搭公車。先看古蹟，再去附近吃小吃',
         },
         { 名稱: '神農街', 類別: '景點', 狀態: BACKUP_STATUS },
       ],

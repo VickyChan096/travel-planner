@@ -3,6 +3,7 @@ import { ChecklistEntry, ChecklistInput, PACKING, TODO, TripData } from '../data
 import { shortDate } from '../data/tripView';
 import { ChecklistFormModal } from './ChecklistFormModal';
 import { DeleteModal } from './Modals';
+import { SectionTitle } from './SectionHeading';
 import { SyncStatus } from './SyncStatus';
 import { useToast } from './Toast';
 import { Button } from '@/components/ui/button';
@@ -100,7 +101,7 @@ const Panel: React.FC<PanelProps> = ({ title, entries, isOpenAtStart = false, ad
         onClick={() => setIsExpanded(!isExpanded)}
         className="w-full min-h-[44px] py-4 flex items-baseline gap-3 text-left cursor-pointer"
       >
-        <span className="font-display text-section font-black break-words min-w-0">{title}</span>
+        <SectionTitle as="span">{title}</SectionTitle>
         <span className="text-body text-muted-foreground tabular-nums shrink-0">
           {entries.filter((entry) => entry.done).length} / {entries.length}
         </span>

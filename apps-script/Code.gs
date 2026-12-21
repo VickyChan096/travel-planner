@@ -8,13 +8,14 @@
  * @OnlyCurrentDoc
  */
 
-const API_VERSION = 7;
+const API_VERSION = 8;
 const PASSCODE_KEY = 'PASSCODE';
 const CODE_LENGTH = 12; // 通行碼和邀請碼的長度，不含連字號
 const MAX_TEXT = 5000;
 const OVERVIEW_SHEET = '總覽';
 const EXPAND_ROW = 7; // 總覽分頁中「展開分頁」核取方塊的列
 const TAB_COLORS = ['#1f7766', '#d97706', '#2563eb', '#be185d', '#7c3aed', '#4d7c0f', '#b91c1c', '#0e7490'];
+const SHORT_MAP_URL = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|share\.google)\//i; // Google 地圖分享出來的短網址
 const LOCATE_LIMIT = 10; // 每次讀取最多查詢幾個座標，避免等太久
 
 // type：text、date、time、number、bool、choice、url、auto（由腳本維護，不接受外部寫入）
@@ -61,7 +62,7 @@ const TABLES = {
     required: 'from',
     columns: [
       { title: '日期', key: 'date', type: 'date', width: 100 },
-      { title: '交通工具', key: 'type', type: 'choice', width: 90, options: ['高鐵', '台鐵', '客運', '飛機', '船', '其他'], fallback: '高鐵' },
+      { title: '交通工具', key: 'type', type: 'choice', width: 90, options: ['高鐵', '台鐵', '客運', '飛機', '出租車', '船', '其他'], fallback: '高鐵' },
       { title: '行程', key: 'kind', type: 'choice', width: 70, options: ['去程', '回程', '轉乘'], fallback: '去程' },
       { title: '公司', key: 'company', type: 'text', width: 120 },
       { title: '車次或航班號碼', key: 'number', type: 'text', width: 120 },
@@ -96,14 +97,19 @@ const TABLES = {
       { title: '狀態', key: 'status', type: 'choice', width: 70, options: ['確定', '備案'], fallback: '確定' },
       { title: '地址', key: 'address', type: 'text', width: 220 },
       { title: 'Google Maps 連結', key: 'mapUrl', type: 'url', width: 180 },
+      { title: '終點位置', key: 'endPlace', type: 'text', width: 180, addLater: true },
       { title: '交通方式', key: 'transport', type: 'text', width: 200 },
       { title: '到下一站（分鐘）', key: 'travelMinutes', type: 'number', width: 130 },
       { title: '說明', key: 'description', type: 'text', width: 280 },
+      { title: '相關連結', key: 'links', type: 'text', width: 220, addLater: true }, // 一行一個，寫成「名稱：網址」
       { title: '圖片網址', key: 'image', type: 'url', width: 160 },
       { title: 'ID', key: 'id', type: 'auto', hidden: true },
       { title: '緯度', key: 'lat', type: 'auto', hidden: true },
       { title: '經度', key: 'lng', type: 'auto', hidden: true },
-      { title: '座標依據', key: 'locatedBy', type: 'auto', hidden: true }
+      { title: '座標依據', key: 'locatedBy', type: 'auto', hidden: true },
+      { title: '終點緯度', key: 'endLat', type: 'auto', hidden: true, addLater: true },
+      { title: '終點經度', key: 'endLng', type: 'auto', hidden: true, addLater: true },
+      { title: '終點座標依據', key: 'endLocatedBy', type: 'auto', hidden: true, addLater: true }
     ]
   },
   expenses: {
@@ -252,6 +258,7 @@ function doPost(e) {
       updateTrip: () => ownerOnly(() => updateTrip_(tripId, request.trip, request.version)),
       deleteTrip: () => ownerOnly(() => deleteTrip_(tripId)),
       getTrip: () => getTrip_(tripId, access.owner),
+      locatePlace: () => locatePlace_(request.text),
       importTrip: () => importTrip_(tripId, access.owner, request),
       addItem: () => addItem_(tripId, request.table, request.item),
       updateItem: () => updateItem_(tripId, request.table, request.id, request.item, request.version),
@@ -378,7 +385,7 @@ function importTrip_(tripId, isOwner, request) {
     }
     const saved = findById_(trips, tripId);
     plans.forEach(plan => {
-      const data = readTable_(tripSheet_(saved, plan.name), TABLES[plan.name]);
+      const data = readUpgraded_(tripSheet_(saved, plan.name), TABLES[plan.name]);
       plan.update.forEach(entry => writeRow_(data, entry.row, entry.fields));
       appendRows_(data, plan.add);
       // 從最下面開始刪，上面的列號才不會跑掉
@@ -392,20 +399,23 @@ function checkDates_(trip) {
   if (trip.startDate && trip.endDate && trip.endDate < trip.startDate) throw apiError_('INVALID', '結束日期不能早於開始日期');
 }
 
-/** 讀取總清單，並補上新版才有的欄位。會修改試算表，所以要在鎖定中呼叫。 */
 function readTrips_() {
-  const sheet = requireSheet_(TRIPS.sheet);
-  const data = readTable_(sheet, TRIPS);
-  const missing = TRIPS.columns.filter(column => !data.columns[column.key]);
+  return readUpgraded_(requireSheet_(TRIPS.sheet), TRIPS);
+}
+
+/** 讀取分頁，並補上新版才有的欄位。會修改試算表，所以要在鎖定中呼叫。 */
+function readUpgraded_(sheet, table) {
+  const data = readTable_(sheet, table);
+  const missing = table.columns.filter(column => !data.columns[column.key]);
   if (!missing.length) return data;
   missing.forEach(column => {
-    const previous = TRIPS.columns[TRIPS.columns.indexOf(column) - 1];
-    const index = columnMap_(sheet, TRIPS)[previous.key] + 1;
+    const previous = table.columns[table.columns.indexOf(column) - 1];
+    const index = columnMap_(sheet, table)[previous.key] + 1;
     sheet.insertColumnAfter(index - 1);
-    sheet.getRange(TRIPS.headerRow + 1, index, sheet.getMaxRows() - TRIPS.headerRow, 1).clearDataValidations().setNumberFormat('General'); // 新欄位會沿用左邊那欄的格式
-    formatColumn_(sheet, TRIPS, column, index);
+    sheet.getRange(table.headerRow + 1, index, sheet.getMaxRows() - table.headerRow, 1).clearDataValidations().setNumberFormat('General'); // 新欄位會沿用左邊那欄的格式
+    formatColumn_(sheet, table, column, index);
   });
-  return readTable_(sheet, TRIPS);
+  return readTable_(sheet, table);
 }
 
 /** 目的地改變時重新查詢座標。行程還沒有地點時，App 用它決定地球上的位置。 */
@@ -575,7 +585,7 @@ function addItem_(tripId, tableName, input) {
         item.rate = 1;
       }
     }
-    appendRow_(readTable_(tripSheet_(trip, tableName), table), item);
+    appendRow_(readUpgraded_(tripSheet_(trip, tableName), table), item);
     return publicItem_(findById_(readItems_(trip, tableName), item.id), table);
   });
 }
@@ -588,7 +598,7 @@ function updateItem_(tripId, tableName, id, input, knownVersion) {
     const trip = findById_(syncTrips_(), tripId);
     const current = findById_(readItems_(trip, tableName), id);
     checkConflict_(table, current, knownVersion);
-    writeRow_(readTable_(tripSheet_(trip, tableName), table), current.row, changes);
+    writeRow_(readUpgraded_(tripSheet_(trip, tableName), table), current.row, changes);
     return publicItem_(findById_(readItems_(trip, tableName), id), table);
   });
 }
@@ -605,7 +615,7 @@ function deleteItem_(tripId, tableName, id) {
 
 /** 讀取某趟旅行的資料，並替手動新增或修改的列補上 ID 和座標。 */
 function readItems_(trip, tableName) {
-  const data = readTable_(tripSheet_(trip, tableName), tableByName_(tableName));
+  const data = readUpgraded_(tripSheet_(trip, tableName), tableByName_(tableName));
   const seen = {};
   data.items.forEach(item => {
     if (!item.id || seen[item.id]) {
@@ -622,15 +632,20 @@ function readItems_(trip, tableName) {
 function updateCoordinates_(data) {
   let lookups = 0;
   data.items.slice().reverse().forEach(spot => {
-    const basis = locateBasis_(spot);
-    if (spot.locatedBy === basis) return;
-    spot.lat = null;
-    spot.lng = null; // 還沒輪到查詢的地點，先不要顯示舊座標
-    if (lookups++ >= LOCATE_LIMIT) return;
-    const point = locate_(spot);
-    if (point) { spot.lat = point.lat; spot.lng = point.lng; }
-    spot.locatedBy = basis;
-    writeRow_(data, spot.row, { lat: point ? point.lat : '', lng: point ? point.lng : '', locatedBy: basis });
+    const update = (latKey, lngKey, basisKey, basis, find) => {
+      if (spot[basisKey] === basis) return;
+      spot[latKey] = null;
+      spot[lngKey] = null; // 還沒輪到查詢的地點，先不要顯示舊座標
+      if (basis && lookups++ >= LOCATE_LIMIT) return;
+      const point = basis ? find() : null;
+      if (point) { spot[latKey] = point.lat; spot[lngKey] = point.lng; }
+      spot[basisKey] = basis;
+      writeRow_(data, spot.row, { [latKey]: point ? point.lat : '', [lngKey]: point ? point.lng : '', [basisKey]: basis });
+    };
+    update('lat', 'lng', 'locatedBy', locateBasis_(spot), () => locate_(spot));
+    const ends = routeEnds_(spot.name);
+    const endPlace = ends ? spot.endPlace || ends[1] : '';
+    update('endLat', 'endLng', 'endLocatedBy', endPlace, () => findPlace_(endPlace));
   });
 }
 
@@ -654,6 +669,7 @@ function publicItem_(item, table) {
   const result = { id: item.id, version: version_(table, item) };
   table.columns.forEach(column => { if (isShared_(column)) result[column.key] = item[column.key]; });
   if (table === TABLES.spots || table === TRIPS) { result.lat = item.lat; result.lng = item.lng; }
+  if (table === TABLES.spots) { result.endLat = item.endLat; result.endLng = item.endLng; }
   return result;
 }
 
@@ -705,7 +721,7 @@ function readCell_(column, value, shown, timeZone) {
   if (column.type === 'date') return dateText_(value, timeZone);
   if (column.type === 'time') return timeText_(shown);
   if (column.type === 'bool') return value === true;
-  if (column.type === 'number' || ['lat', 'lng', 'spent'].indexOf(column.key) >= 0) return typeof value === 'number' ? value : null;
+  if (column.type === 'number' || ['lat', 'lng', 'endLat', 'endLng', 'spent'].indexOf(column.key) >= 0) return typeof value === 'number' ? value : null;
   return String(shown).trim();
 }
 
@@ -716,7 +732,7 @@ function columnMap_(sheet, table) {
   const map = {};
   table.columns.forEach(column => {
     const index = headers.indexOf(column.title);
-    if (index < 0 && column.addLater) return; // 由 readTrips_ 補上
+    if (index < 0 && column.addLater) return; // 由 readUpgraded_ 補上
     if (index < 0) throw apiError_('SHEET_CHANGED', '「' + sheet.getName() + '」分頁找不到欄位：' + column.title);
     map[column.key] = index + 1;
   });
@@ -830,28 +846,117 @@ function findById_(items, id) {
 
 /** 這些內容改變時，座標要重新查詢。 */
 function locateBasis_(spot) {
-  return JSON.stringify([spot.name, spot.address, spot.mapUrl].map(text => text || ''));
+  const basis = [spot.name, spot.address, spot.mapUrl].map(text => text || '');
+  if (SHORT_MAP_URL.test(spot.mapUrl)) basis.push('expanded'); // 舊版讀不懂短網址，讓這些地點重新查一次
+  if (routeEnds_(spot.name) && !spot.address && !spot.mapUrl) basis.push('start'); // 舊版拿整串「A → B」去查，重新只查 A
+  return JSON.stringify(basis);
 }
 
-/** 從完整的 Google Maps 網址取座標；短網址裡沒有座標，會回傳 null。 */
+/** 從完整的 Google Maps 網址取座標；短網址要先用 expandUrl_ 展開。 */
 function pointFromUrl_(url) {
   const match = (url || '').match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/) || (url || '').match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
   return match ? { lat: Number(match[1]), lng: Number(match[2]) } : null;
 }
 
-/** 先從網址取座標，沒有才用地址或名稱查詢。 */
+/** 先看連結，再看地址。連結讀不到又沒有地址時不用名稱猜，讓 App 提醒使用者確認。 */
 function locate_(spot) {
-  return pointFromUrl_(spot.mapUrl) || geocode_(spot.address || spot.name);
+  const found = spot.mapUrl && findPlace_(spot.mapUrl);
+  if (found || (spot.mapUrl && !spot.address)) return found;
+  const ends = routeEnds_(spot.name);
+  return findPlace_(spot.address || (ends ? ends[0] : spot.name));
+}
+
+/** 名稱是「A站 → B站」時，拆出起點和終點；其他回傳 null。 */
+function routeEnds_(name) {
+  const stops = name.split('→').map(stop => stop.trim()).filter(Boolean);
+  return stops.length > 1 ? [stops[0], stops[stops.length - 1]] : null;
+}
+
+/** 儲存前先查給使用者確認。找不到時回傳 null。 */
+function locatePlace_(text) {
+  if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT) throw apiError_('BAD_REQUEST', '缺少地點');
+  const found = findPlace_(text.trim());
+  if (found && !found.address) found.address = addressOf_(found);
+  return found;
+}
+
+/** 用連結、座標、地址或名稱找位置。結果暫存 6 小時，確認時和存檔後才會是同一個位置。 */
+function findPlace_(text) {
+  const cache = CacheService.getScriptCache();
+  const key = 'place-' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, text, Utilities.Charset.UTF_8));
+  const saved = cache.get(key);
+  if (saved) return JSON.parse(saved);
+  const found = /^https?:\/\//i.test(text) ? placeFromUrl_(text) : placeFromText_(text);
+  if (found) cache.put(key, JSON.stringify(found), 21600);
+  return found;
+}
+
+function placeFromText_(text) {
+  if (!isPoint_(text)) return geocode_(text);
+  const parts = text.split(/[,，]/).map(Number);
+  return { lat: parts[0], lng: parts[1], address: '', name: '', isExact: true };
+}
+
+function placeFromUrl_(url) {
+  const full = expandUrl_(url);
+  if (!/^https?:\/\/([\w-]+\.)*google\.[a-z.]+[\/?]/i.test(full)) return null;
+  const textOf = pattern => {
+    const match = full.match(pattern);
+    try {
+      return match ? decodeURIComponent(match[1].replace(/\+/g, ' ')).replace(/^loc:/, '').trim() : '';
+    } catch (err) {
+      return '';
+    }
+  };
+  const title = textOf(/\/maps\/place\/([^\/@?#]+)/);
+  const name = /^[-\d\s.,°'"NSEW]+$/.test(title) ? '' : title; // 自己放的圖釘，標題是座標
+  const point = pointFromUrl_(full);
+  // 有 !3d 的是地點本身，只有 @ 的是畫面中心，不一定準
+  if (point && /!3d-?\d/.test(full)) return { lat: point.lat, lng: point.lng, address: '', name: name, isExact: true };
+  const query = textOf(/[?&](?:q|query)=([^&#]+)/) || textOf(/\/maps\/search\/([^\/@?#]+)/) || title;
+  const found = query && !(point && !isPoint_(query)) ? placeFromText_(query) : null;
+  if (found) return Object.assign(found, { name: name });
+  return point ? { lat: point.lat, lng: point.lng, address: '', name: name, isExact: false } : null;
+}
+
+/** 手機分享的短網址裡沒有位置，要看它轉址到哪裡。只連到 Google 的短網址，不會連到其他網站。 */
+function expandUrl_(url) {
+  try {
+    for (let i = 0; i < 5 && SHORT_MAP_URL.test(url); i++) {
+      const headers = UrlFetchApp.fetch(url, { followRedirects: false, muteHttpExceptions: true }).getHeaders();
+      const next = headers.Location || headers.location;
+      if (!next) break;
+      url = next;
+    }
+    const consent = url.match(/^https:\/\/consent\.google\.[^?]+\?(?:.*&)?continue=([^&]+)/); // 歐洲會先轉到同意頁
+    return consent ? decodeURIComponent(consent[1]) : url;
+  } catch (err) {
+    console.warn('展開短網址失敗：' + err.message);
+    return url;
+  }
 }
 
 function geocode_(text) {
   try {
     const found = Maps.newGeocoder().setLanguage('zh-TW').geocode(text);
-    if (found.status === 'OK' && found.results.length) return found.results[0].geometry.location;
+    if (found.status === 'OK' && found.results.length) {
+      const best = found.results[0];
+      return { lat: best.geometry.location.lat, lng: best.geometry.location.lng, address: best.formatted_address, name: '', isExact: !best.partial_match };
+    }
   } catch (err) {
     console.warn('查詢座標失敗：' + err.message); // 沒有座標仍可儲存
   }
   return null;
+}
+
+function addressOf_(point) {
+  try {
+    const found = Maps.newGeocoder().setLanguage('zh-TW').reverseGeocode(point.lat, point.lng);
+    if (found.status === 'OK' && found.results.length) return found.results[0].formatted_address;
+  } catch (err) {
+    console.warn('查詢地址失敗：' + err.message);
+  }
+  return point.lat + ', ' + point.lng;
 }
 
 /** 緯度在前、經度在後，和 Google 地圖複製出來的順序一樣。 */

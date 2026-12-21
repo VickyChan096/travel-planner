@@ -62,8 +62,8 @@ export function listDays(trip: Trip, usedDates: string[]): DayInfo[] {
   });
 }
 
-export function buildDays({ trip, days, spots }: TripData): TripDay[] {
-  return listDays(trip, spots.map((spot) => spot.date)).map((info) => {
+export function buildDays({ trip, days, spots, tickets }: TripData): TripDay[] {
+  return listDays(trip, [...spots, ...tickets].map((item) => item.date)).map((info) => {
     const ofDay = spots.filter((spot) => spot.date === info.key).sort(byTime);
     return {
       ...info,
@@ -83,6 +83,29 @@ export function defaultDayKey(days: DayInfo[], timeZone: string): string {
     today = new Intl.DateTimeFormat('en-CA').format(new Date()); // 試算表裡填的時區無法辨識
   }
   return days.some((day) => day.key === today) ? today : '';
+}
+
+/** 搭車的項目寫成「A站 → B站」，拆出起點和終點的名稱；其他項目回傳 null */
+export function routeEnds({ category, name }: Pick<Spot, 'category' | 'name'>): [string, string] | null {
+  if (category !== '交通' && category !== '航班') return null;
+  const stops = name.split('→').map((stop) => stop.trim()).filter(Boolean);
+  return stops.length > 1 ? [stops[0], stops[stops.length - 1]] : null;
+}
+
+export interface SpotPlace extends Pick<Spot, 'id' | 'name' | 'address' | 'mapUrl' | 'lat' | 'lng'> {
+  role: '' | '起點' | '終點';
+}
+
+/** 一個項目在地圖上的位置：一般是一個，「A → B」有起點和終點兩個 */
+export function placesOf(spot: Spot): SpotPlace[] {
+  const { id, name, address, mapUrl, lat, lng, endPlace = '', endLat = null, endLng = null } = spot;
+  const ends = routeEnds(spot);
+  if (!ends) return [{ id, name, address, mapUrl, lat, lng, role: '' }];
+  const isUrl = /^https?:/i.test(endPlace);
+  return [
+    { id, name: ends[0], address, mapUrl, lat, lng, role: '起點' },
+    { id: `${id}-end`, name: ends[1], address: isUrl ? '' : endPlace, mapUrl: isUrl ? endPlace : '', lat: endLat, lng: endLng, role: '終點' },
+  ];
 }
 
 export const timeSlot = ({ start, end }: Spot) => [start, end].filter(Boolean).join(' - ');
