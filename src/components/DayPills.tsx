@@ -21,8 +21,9 @@ export const DayPills: React.FC<DayPillsProps> = ({ days, activeKey, onSelect })
             isActive ? 'border-trip text-ink' : 'border-transparent text-muted-foreground hover:text-ink'
           }`}
         >
-          <span className={`block text-body leading-snug ${isActive ? 'font-bold' : 'font-medium'}`}>{day.label}</span>
-          <span className="block text-small leading-snug">{day.dateStr}</span>
+          {/* 上下兩行都撐滿按鈕寬，左右兩端對齊 */}
+          <span className={`block text-body leading-snug [text-align-last:justify] ${isActive ? 'font-bold' : 'font-medium'}`}>{day.label}</span>
+          <span className="block text-small leading-snug [text-align-last:justify]">{day.dateStr}</span>
         </button>
       );
     })}

@@ -161,7 +161,7 @@ export function Example() {
                 <code>sm: md: lg:</code>。
               </li>
               <li>字最小 14px；輸入框固定 16px，避免 iPhone 自動放大畫面。</li>
-              <li>介面只用黑灰白，不用陰影；圓角只有直角和全圓兩種。</li>
+              <li>介面只用黑灰白，不用陰影；方框是直角，按鈕是全圓，彈出視窗是 6px 圓角。</li>
               <li>
                 標示 <Copied /> 的樣式是直接寫在各頁面裡，還不是共用元件。這裡是照抄的，原本的地方改了，這裡不會跟著變。
               </li>
@@ -397,10 +397,9 @@ export function Example() {
       </div>
 
       {dialog === 'modal' && (
-        <Modal title="標題" maxWidth="max-w-lg" isBusy={false} onClose={close}>
-          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); close(); }}>
+        <Modal title="標題" maxWidth="max-w-lg" isBusy={false} onClose={close} footer={<FormActions formId="example-form" isBusy={false} error="錯誤訊息會顯示在這裡" onClose={close} />}>
+          <form id="example-form" className="space-y-4" onSubmit={(e) => { e.preventDefault(); close(); }}>
             <Field label="欄位"><Input /></Field>
-            <FormActions isBusy={false} error="錯誤訊息會顯示在這裡" onClose={close} />
           </form>
         </Modal>
       )}

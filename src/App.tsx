@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { destinationOf } from './data/destination';
 import { tripColor } from './data/tripColor';
@@ -12,6 +12,9 @@ import { TripRail } from './components/TripRail';
 import './components/trip-desk.css';
 import { buildDays } from './data/tripView';
 import { ItineraryView } from './components/ItineraryView';
+import { stickyHeight } from './utils/stickyHeight';
+import { scrollPage, startReveal, startSmoothScroll } from './utils/motion';
+import { Marquee } from './components/Marquee';
 import { LeaveModal, TripFormModal } from './components/Modals';
 import { StartScreen } from './components/StartScreen';
 import { TripListScreen } from './components/TripListScreen';
@@ -195,23 +198,22 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave, isLanding }
     return () => clearTimeout(timer);
   }, []);
   const [dayKey, setDayKey] = useState<string | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(startSmoothScroll, []);
+  useEffect(() => startReveal(rootRef.current!), []);
   const [isEditingTrip, setIsEditingTrip] = useState(false);
   const days = useMemo(() => buildDays(data), [data]);
   const activeDayKey = days.some((day) => day.key === dayKey) ? dayKey! : days[0].key;
   const color = tripColor(data.trip);
 
-  // 桌機版左欄切天數：回到行程分頁
-  const selectDay = (key: string) => {
-    setDayKey(key);
-    setCurrentTab('itinerary');
-  };
   const links = data.links.filter((link) => /^https?:\/\//i.test(link.url));
 
-  // 底部留白讓右下角的浮動按鈕不會蓋住內容。有頁尾連結時可以少留，記帳的編輯和刪除在最右邊，要多留一點
-  const bottomSpace = links.length === 0 ? 'pb-36' : `pb-16 ${currentTab === 'expenses' ? 'desktop:pb-20' : 'desktop:pb-8'}`;
+  // 底部留白讓右下角的浮動按鈕不會蓋住內容。有頁尾連結時，頁尾已經佔了一段，可以少留
+  const bottomSpace = links.length === 0 ? 'pb-36' : 'pb-16 desktop:pb-8';
 
   return (
     <div
+      ref={rootRef}
       className={`trip-desk ${isEntering ? `is-entering ${isLanding ? '' : 'is-fresh'}` : ''} min-h-screen bg-page flex flex-col desktop:grid desktop:grid-cols-[292px_minmax(0,1fr)] desktop:items-start font-body text-ink selection:bg-invert selection:text-on-invert`}
       style={{ '--line-delay': `${lineDelay}ms`, '--content-delay': `${lineDelay + CONTENT_WAIT}ms`, ...(color && { '--trip': color, '--trip-fill': color }) } as React.CSSProperties}
     >
@@ -220,9 +222,6 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave, isLanding }
         data={data}
         currentTab={currentTab}
         onSelectTab={setCurrentTab}
-        days={days}
-        activeDayKey={activeDayKey}
-        onSelectDay={selectDay}
         isOwner={app.isOwner}
         onLeave={onLeave}
         onEdit={() => setIsEditingTrip(true)}
@@ -299,10 +298,8 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave, isLanding }
                 const scrollToMap = () => {
                   const el = document.getElementById('itinerary-map-section');
                   if (el) {
-                    const header = document.querySelector('header');
-                    const headerHeight = header ? header.getBoundingClientRect().height : 135;
-                    const targetTop = el.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
-                    window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+                    const targetTop = el.getBoundingClientRect().top + window.scrollY - stickyHeight() - 12;
+                    scrollPage(targetTop);
                   }
                 };
 
@@ -325,7 +322,7 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave, isLanding }
             <Button
               id="back-to-top-btn"
               type="button"
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              onClick={() => scrollPage(0)}
               size="icon-lg"
               className="border-page"
               title="回到上方"
@@ -336,6 +333,8 @@ const TripScreen: React.FC<TripScreenProps> = ({ data, app, onLeave, isLanding }
           </div>,
         document.body
       )}
+
+      <Marquee text={[data.trip.destination, data.trip.name].filter(Boolean).join('　')} />
 
       {links.length > 0 && (
         <footer className="bg-page border-t border-line py-3.5 mt-6 desktop:mt-0 desktop:mx-10 desktop:col-start-2 text-small">

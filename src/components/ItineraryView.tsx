@@ -1,7 +1,7 @@
 import React, { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { DayTheme, DayThemeInput, FoundPlace, Spot, SpotInput, Ticket, TicketInput, TripData, TripImport } from '../data/tripApi';
-import { buildDays } from '../data/tripView';
+import { buildDays, placesOf } from '../data/tripView';
 import { GoogleMapsRouteMap, GoogleMapsRouteMapHandle, RouteList } from './GoogleMapsRouteMap';
 import { SectionHeading } from './SectionHeading';
 import { ImageLightboxModal } from './ImageLightboxModal';
@@ -10,14 +10,37 @@ import { SyncStatus } from './SyncStatus';
 import { useToast } from './Toast';
 import { TicketPanel, TicketStack } from './TicketPanel';
 import { DayPills } from './DayPills';
+import { DAY_BAR_HEIGHT, stickyHeight } from '../utils/stickyHeight';
+import { scrollPage } from '../utils/motion';
 import { DeleteModal, SpotFormModal, ThemeFormModal, TicketFormModal } from './Modals';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { ChevronLeft, ChevronRight, Edit3, FileText, MapPin, Plus, Ticket as TicketIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileText, MapPin, Plus, Ticket as TicketIcon } from 'lucide-react';
 
 const TripFileModal = lazy(() => import('./TripFileModal'));
-const DAY_BAR_HEIGHT = 72; // 桌機當天標題縮小後的高度，含底線
 const MAP_GAP = 16; // 地圖和畫面頂、小標題列之間的空隙
+
+/** 天數那排一直固定在上方：量出它和手機頁首的高度，存成 CSS 變數，地圖和捲動的位置都要讓開 */
+function useStickyHeights(pillsRef: React.RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const root = document.documentElement.style;
+    const appHeader = document.querySelector<HTMLElement>('header.sticky');
+    const update = () => {
+      root.setProperty('--day-pills-h', `${pillsRef.current!.offsetHeight}px`);
+      root.setProperty('--app-header-h', `${appHeader?.offsetHeight ?? 0}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(pillsRef.current!);
+    if (appHeader) observer.observe(appHeader);
+    return () => {
+      observer.disconnect();
+      root.removeProperty('--day-pills-h'); // 其他分頁沒有天數那排
+      root.removeProperty('--app-header-h');
+    };
+  }, [pillsRef]);
+}
+
 
 interface ItineraryViewProps {
   data: TripData;
@@ -171,7 +194,7 @@ function useHeaderState(markRef: React.RefObject<HTMLElement | null>, headerRef:
     // 桌機回到最頂端；手機的標題上面還有票券，捲到標題就好，要扣掉固定在上面的頁首
     const appHeader = document.querySelector<HTMLElement>('header.sticky')?.offsetHeight;
     const start = appHeader ? Math.max(0, markRef.current!.getBoundingClientRect().top + window.scrollY - appHeader - 12) : 0;
-    if (window.scrollY > start) window.scrollTo(0, start);
+    if (window.scrollY > start) scrollPage(start, false);
     void header.offsetHeight; // 先套用新的樣子，再恢復動畫
     header.removeAttribute('data-jump');
   }, [markRef, headerRef, dayKey]);
@@ -304,7 +327,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   const activeDay = days[selectedDayIndex];
   const stopCount = activeDay.spots.length + activeDay.backups.length;
   const dayTitle = activeDay.theme || data.trip.destination || data.trip.name;
-  const titleClass = `font-display font-black break-words text-balance line-clamp-2 ${dayTitle.length > 16 ? 'text-section' : 'text-title'}`;
+  const titleClass = `font-display font-black break-words text-balance line-clamp-2 decoration-[3px] underline-offset-[1px] group-hover:underline group-focus-visible:underline ${dayTitle.length > 16 ? 'text-section' : 'text-title'}`;
   const dayNumber = String(activeDay.number ?? '').padStart(2, '0'); // 01、02…，沒有天數時不顯示
   const dayMeta = `${activeDay.dateStr}，${stopCount} 個停靠點`;
   const mapRef = useRef<GoogleMapsRouteMapHandle>(null);
@@ -312,9 +335,13 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
   const dayHeaderRef = useRef<HTMLElement>(null);
   const headerMarkRef = useRef<HTMLDivElement>(null);
+  const pillsRef = useRef<HTMLDivElement>(null);
+  useStickyHeights(pillsRef);
   const headerState = useHeaderState(headerMarkRef, dayHeaderRef, activeDay.key);
   useTitleFit(dayHeaderRef, dayTitle);
   const isBar = headerState === 'bar';
+  // 跟著小頁首一起動：時間和速度曲線要和 trip-desk.css 的 .day-header 一樣，不然兩者中間會露出底下的內容
+  const stickyMotion = `motion-safe:desktop:transition-[top] ${isBar ? 'motion-safe:desktop:duration-300 motion-safe:desktop:ease-[ease-out]' : 'motion-safe:desktop:duration-[180ms] motion-safe:desktop:ease-[ease-in]'}`;
   useDaySwapMotion(dayHeaderRef, activeDay.key, enterAt);
   useScrollLines([activeDay.key, ...activeDay.spots, ...activeDay.backups].map((item) => (typeof item === 'string' ? item : item.id)).join(' '), enterAt);
   const [lightboxImage, setLightboxImage] = useState<{ url: string; title: string } | null>(null);
@@ -365,20 +392,22 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   const handleSelectSpot = (id: string) => {
     const el = document.getElementById(`spot-${id}`);
     if (el) {
-      const header = document.querySelector('header');
       const buffer = 14; // 回推 4px (18px -> 14px)，避免露出一點點上方區塊
       const top = el.getBoundingClientRect().top;
-      // 桌機沒有頁首；往回捲時上方會滑出小標題列，要多留它的高度
-      const headerHeight = matchMedia('(min-width: 1100px)').matches
-        ? MAP_GAP + (top < DAY_BAR_HEIGHT ? DAY_BAR_HEIGHT : 0)
-        : header ? header.getBoundingClientRect().height : 135;
+      // 桌機往回捲時上方會滑出小標題列，要多留它的高度
+      const headerHeight = matchMedia('(min-width: 1100px)').matches ? MAP_GAP + stickyHeight(top < DAY_BAR_HEIGHT) : stickyHeight();
       const targetTop = top + window.scrollY - headerHeight - buffer;
 
-      window.scrollTo({
-        top: Math.max(0, targetTop),
-        behavior: 'smooth',
-      });
+      scrollPage(targetTop);
     }
+  };
+
+  // 點行程清單：捲到那張卡片，地圖也放大到那一站（「A → B」放大到起點）
+  const handleListSelect = (id: string) => {
+    handleSelectSpot(id);
+    const spot = [...activeDay.spots, ...activeDay.backups].find((item) => item.id === id);
+    const place = spot && placesOf(spot).find(({ lat, lng }) => lat !== null && lng !== null);
+    if (place) mapRef.current?.focusPoint(place.id, place.lng!, place.lat!, false);
   };
 
   // 左右觸控滑動切換天數的手勢監聽與提示狀態（僅手機/平板觸控生效）
@@ -554,10 +583,10 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         </div>
       )}
 
-      {/* 桌機：外層要拿掉（contents），標題才能一路黏在上方。粗線到地圖 16px，和大數字到粗線一樣 */}
-      <div className="desktop:contents">
+      {/* 外層要拿掉（contents），標題（桌機）和天數那排才能一路黏在上方 */}
+      <div className="contents">
         <div ref={headerMarkRef} />
-        <header ref={dayHeaderRef} className={`day-header is-${headerState} relative flex items-end gap-5 sm:gap-8 pb-[23px] desktop:pb-[22.75px] mb-4 desktop:mb-[16px]`}>
+        <header ref={dayHeaderRef} className={`day-header is-${headerState} relative flex items-end gap-5 sm:gap-8 pb-[23px] desktop:pb-[22.75px] mb-4 desktop:mb-0`}>
           {/* 底色和粗線。縮小時往上收，粗線停在 72px 的位置 */}
           <div aria-hidden="true" className="day-header-panel absolute inset-0 bg-page border-b-[3px] border-line-strong" />
           <div className="day-header-lead relative flex items-end gap-5 sm:gap-8 min-w-0 flex-1">
@@ -567,7 +596,23 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               </span>
             )}
             <div className="day-header-text relative min-w-0 flex-1">
-              <div className="day-title relative" title={dayTitle}>
+              {/* 有日期的天，滑過標題出現底線，點一下直接編輯主題 */}
+              <div
+                className={`day-title relative ${activeDay.key ? 'group cursor-pointer' : ''}`}
+                title={dayTitle}
+                {...(activeDay.key && {
+                  role: 'button',
+                  tabIndex: 0,
+                  'aria-label': `編輯${activeDay.label}的主題：${dayTitle}`,
+                  onClick: () => setIsThemeOpen(true),
+                  onKeyDown: (e: React.KeyboardEvent) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setIsThemeOpen(true);
+                    }
+                  },
+                })}
+              >
                 <h2 data-morph="title" className={titleClass}>
                   {activeDay.number && <span className="sr-only">{activeDay.label}：</span>}
                   {dayTitle}
@@ -578,11 +623,6 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               </div>
               <div className="relative mt-2 flex items-center gap-1 text-small text-muted-foreground">
                 <p className="day-header-date">{dayMeta}</p>
-                {activeDay.key && (
-                  <Button type="button" onClick={() => setIsThemeOpen(true)} variant="ghost" size="icon" title="編輯主題" aria-label={`編輯${activeDay.label}的主題`} className="day-header-edit -my-3 text-ink desktop:-my-1.5">
-                    <Edit3 />
-                  </Button>
-                )}
               </div>
             </div>
           </div>
@@ -593,23 +633,26 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
           )}
         </header>
 
-        {/* 桌機版在左欄切換天數 */}
-        <div className="desktop:hidden">
+        {/* 天數一直固定在上方：手機在頁首下面；桌機在小標題列下面，小標題列收起來時貼齊最上面 */}
+        <div
+          ref={pillsRef}
+          className={`sticky top-(--app-header-h) z-[29] mt-3 mb-6 desktop:mt-0 desktop:pt-[16px] desktop:mb-[16px] bg-page border-b border-line ${stickyMotion} ${isBar ? 'desktop:top-[72px]' : 'desktop:top-0'}`}
+        >
           <DayPills days={days} activeKey={activeDay.key} onSelect={setSelectedKey} />
         </div>
       </div>
 
       {/* 手機：清單、地圖、細節上下排；平板：清單和地圖左右排，細節在下面；
           桌機：地圖固定在左邊，右欄是清單和細節，跟著頁面捲 */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 items-start desktop:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] desktop:gap-y-10">
-      <RouteList day={activeDay} onSelectSpot={handleSelectSpot} action={addMenu} className="day-content desktop:col-start-2 desktop:row-start-1" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 items-start desktop:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] desktop:gap-y-10">
+      <RouteList day={activeDay} onSelectSpot={handleListSelect} action={addMenu} className="day-content desktop:col-start-2 desktop:row-start-1" />
 
       <GoogleMapsRouteMap
         ref={mapRef}
         day={activeDay}
         allSpots={data.spots}
         onSelectSpot={handleSelectSpot}
-        className={`desktop:col-start-1 desktop:row-start-1 desktop:row-span-2 desktop:sticky motion-safe:desktop:transition-[top] motion-safe:desktop:duration-300 ${isBar ? 'desktop:top-[88px]' : 'desktop:top-[16px]'}`}
+        className={`desktop:col-start-1 desktop:row-start-1 desktop:row-span-2 desktop:sticky ${stickyMotion} ${isBar ? 'desktop:top-[calc(var(--day-pills-h)+88px)]' : 'desktop:top-[calc(var(--day-pills-h)+16px)]'}`}
       />
 
       {/* 當天的行程細節 */}

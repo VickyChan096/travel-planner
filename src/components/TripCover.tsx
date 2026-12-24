@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Trip } from '../data/tripApi';
+import './globe.css'; // 郵票的樣式，UI kit 沒有開場畫面也要載入
 
 /** 旅行的圓形封面；沒有圖片或圖片打不開時顯示名稱第一個字。 */
 export const TripCover: React.FC<{ trip: Trip; isSmall?: boolean }> = ({ trip, isSmall }) => {

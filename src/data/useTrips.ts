@@ -289,7 +289,7 @@ export function useTrips() {
         if (!data) return prev;
         const next: TripData = { ...data, [table]: apply(data[table] as Tables[K][], result) };
         // 總花費平常由試算表計算，這裡先算好，就不用為了更新數字再讀一次
-        if (table === 'expenses') next.trip = { ...data.trip, spent: totalSpent(next.expenses) };
+        if (table === 'expenses') next.trip = { ...data.trip, spent: totalSpent(next.expenses, data.trip.homeCurrency) };
         return {
           ...prev,
           trips: prev.trips.map((trip) => (trip.id === tripId ? next.trip : trip)),

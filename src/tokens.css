@@ -77,8 +77,9 @@
   --size-body: 16px; /* 內文、按鈕、輸入框 */
   --size-small: 14px; /* 日期、欄位名稱、提示 */
 
-  /* 圓角：只有兩種 */
-  --corner-box: 0; /* 照片、區塊、輸入框、彈出視窗 */
+  /* 圓角 */
+  --corner-box: 0; /* 照片、區塊、輸入框 */
+  --corner-dialog: 6px; /* 彈出視窗 */
   --corner-button: 999px; /* 按鈕 */
 }
 
@@ -191,4 +192,5 @@
   --radius-4xl: var(--corner-box);
   --radius-box: var(--corner-box);
   --radius-button: var(--corner-button);
+  --radius-dialog: var(--corner-dialog);
 }

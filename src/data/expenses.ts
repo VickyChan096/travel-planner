@@ -1,8 +1,11 @@
 import { Expense, TripData } from './tripApi';
 
-export const homeAmount = ({ amount, rate }: Expense) => (amount || 0) * (rate || 0);
+/** 換成自己的幣別。用自己的幣別記帳、匯率留空時當作 1；外幣沒填匯率就算不出來，當作 0 */
+export const homeAmount = ({ amount, rate, currency }: Expense, homeCurrency: string) =>
+  (amount || 0) * (rate || (!currency || currency === homeCurrency ? 1 : 0));
 
-export const totalSpent = (expenses: Expense[]) => expenses.reduce((sum, item) => sum + homeAmount(item), 0);
+export const totalSpent = (expenses: Expense[], homeCurrency: string) =>
+  expenses.reduce((sum, item) => sum + homeAmount(item, homeCurrency), 0);
 
 /** 當地幣別的總額。只有全部支出都用當地幣別記帳時才有意義，否則回傳 null。 */
 export function localTotal(expenses: Expense[], { currency, homeCurrency }: TripData['trip']): number | null {
@@ -29,7 +32,7 @@ export function settle(data: TripData): Transfer[] {
   const balance = new Map(people.map((name) => [name, 0]));
   for (const item of data.expenses) {
     if (!item.paidBy) continue;
-    const amount = homeAmount(item);
+    const amount = homeAmount(item, data.trip.homeCurrency);
     const sharers = splitNames(item.splitWith);
     const split = sharers.length ? sharers : people;
     balance.set(item.paidBy, balance.get(item.paidBy)! + amount);

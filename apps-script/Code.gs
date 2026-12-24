@@ -8,7 +8,7 @@
  * @OnlyCurrentDoc
  */
 
-const API_VERSION = 8;
+const API_VERSION = 9;
 const PASSCODE_KEY = 'PASSCODE';
 const CODE_LENGTH = 12; // 通行碼和邀請碼的長度，不含連字號
 const MAX_TEXT = 5000;
@@ -527,8 +527,11 @@ function columnRange_(sheet, table, key) {
   return "'" + sheet.getName().replace(/'/g, "''") + "'!$" + letter + '$2:$' + letter;
 }
 
-function spentFormula_(sheet) {
-  return '=SUMPRODUCT(' + columnRange_(sheet, TABLES.expenses, 'amount') + ',' + columnRange_(sheet, TABLES.expenses, 'rate') + ')';
+/** 金額乘匯率加總。用自己的幣別記帳、匯率留空時當作 1，和 App 的算法相同 */
+function spentFormula_(sheet, homeCurrency) {
+  const range = key => columnRange_(sheet, TABLES.expenses, key);
+  const isHome = '((' + range('currency') + '="")+(' + range('currency') + '="' + String(homeCurrency).replace(/"/g, '""') + '")>0)';
+  return '=SUMPRODUCT(' + range('amount') + ',' + range('rate') + '+(' + range('rate') + '="")*' + isHome + ')';
 }
 
 function writeOverview_(tabs, trip, listId) {
@@ -544,7 +547,7 @@ function writeOverview_(tabs, trip, listId) {
     ['', '勾選上面的「展開分頁」，就能編輯交通票券、行程、記帳、清單等資料。旅行名稱和日期請到旅行清單修改。']
   ];
   sheet.getRange(1, 1, rows.length, 2).setNumberFormat('@').setValues(rows.map(row => row.map(safeCell_)));
-  sheet.getRange(5, 2).setNumberFormat('#,##0').setFormula(spentFormula_(tabs.expenses));
+  sheet.getRange(5, 2).setNumberFormat('#,##0').setFormula(spentFormula_(tabs.expenses, trip.homeCurrency));
   sheet.getRange(6, 2).setNumberFormat('0').setFormula('=COUNTIFS(' + columnRange_(tabs.checklist, TABLES.checklist, 'title') +
     ',"?*",' + columnRange_(tabs.checklist, TABLES.checklist, 'done') + ',FALSE)');
   sheet.getRange(EXPAND_ROW, 2).setNumberFormat('General')
@@ -563,7 +566,7 @@ function writeTripFormulas_(data, trip, tabs) {
   const start = cell('startDate');
   const end = cell('endDate');
   data.sheet.getRange(trip.row, data.columns.link).setFormula('=HYPERLINK("#gid=' + tabs.overview.getSheetId() + '","開啟 →")');
-  data.sheet.getRange(trip.row, data.columns.spent).setFormula(spentFormula_(tabs.expenses));
+  data.sheet.getRange(trip.row, data.columns.spent).setFormula(spentFormula_(tabs.expenses, trip.homeCurrency));
   data.sheet.getRange(trip.row, data.columns.status).setFormula(
     '=IF(' + start + '="","未定日期",IF(TODAY()<' + start + ',"還有 "&(' + start + '-TODAY())&" 天",' +
     'IF(TODAY()<=MAX(' + start + ',' + end + '),"旅行中","已結束")))');

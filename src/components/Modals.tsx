@@ -18,13 +18,25 @@ interface ModalProps {
   isBusy: boolean; // 儲存途中不能關閉，避免以為已取消
   onClose: () => void;
   children: React.ReactNode;
+  footer?: React.ReactNode; // 固定在下面的按鈕列，不跟著捲動
 }
 
-export const Modal: React.FC<ModalProps> = ({ title, maxWidth, isBusy, onClose, children }) => (
+// 桌機畫面寬，每種彈窗都再大一級
+const DESKTOP_WIDTH: Record<string, string> = {
+  'max-w-sm': 'desktop:max-w-md',
+  'max-w-md': 'desktop:max-w-xl',
+  'max-w-lg': 'desktop:max-w-2xl',
+  'max-w-xl': 'desktop:max-w-3xl',
+};
+
+export const Modal: React.FC<ModalProps> = ({ title, maxWidth, isBusy, onClose, children, footer }) => (
   <Dialog open onOpenChange={(isOpen) => !isOpen && !isBusy && onClose()}>
-    <DialogContent className={maxWidth}>
-      <DialogTitle className="font-display text-place font-black mb-5 pr-10">{title}</DialogTitle>
-      {children}
+    {/* 標題和關閉鈕固定在上面、按鈕列固定在下面，只有中間捲動 */}
+    <DialogContent className={`${maxWidth} ${DESKTOP_WIDTH[maxWidth] ?? ''} flex flex-col overflow-hidden`}>
+      <DialogTitle className="shrink-0 font-display text-place font-black mb-5 pr-10">{title}</DialogTitle>
+      {/* 左右各多留一點再往外推回去，欄位的外框和焦點光暈才不會被捲動區切掉 */}
+      <div className="min-h-0 -mx-5 px-5 sm:-mx-6 sm:px-6 overflow-y-auto overscroll-contain">{children}</div>
+      {footer}
       {/* 放在最後，打開視窗時才會先選到第一個欄位 */}
       <DialogClose
         disabled={isBusy}
@@ -70,10 +82,11 @@ export const Field: React.FC<{ label: string; required?: boolean; children: Reac
   </label>
 );
 
-export const FormActions: React.FC<{ isBusy: boolean; error: string; onClose: () => void }> = ({ isBusy, error, onClose }) => (
-  <>
+// 放在捲動區外面（Modal 的 footer），用 form 屬性送出對應的表單；放在捲動區裡黏住的話，Chrome 會讓欄位文字從按鈕列下面漏出來
+export const FormActions: React.FC<{ formId: string; isBusy: boolean; error: string; onClose: () => void }> = ({ formId, isBusy, error, onClose }) => (
+  <div className="shrink-0 -mx-5 px-5 sm:-mx-6 sm:px-6 pt-4 space-y-3 border-t border-line">
     <ErrorText message={error} />
-    <div className="flex items-center justify-end space-x-2 pt-2">
+    <div className="flex items-center justify-end space-x-2">
       <Button
         type="button"
         onClick={onClose}
@@ -84,13 +97,14 @@ export const FormActions: React.FC<{ isBusy: boolean; error: string; onClose: ()
       </Button>
       <Button
         type="submit"
+        form={formId}
         disabled={isBusy}
       >
         {isBusy && <RefreshCw className="animate-spin" />}
         {isBusy ? '儲存中…' : '儲存'}
       </Button>
     </div>
-  </>
+  </div>
 );
 
 const CURRENCIES = [
@@ -156,8 +170,9 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, canSetPlace,
   });
 
   return (
-    <Modal title={trip ? '編輯旅行' : '新增旅行'} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose}>
+    <Modal title={trip ? '編輯旅行' : '新增旅行'} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose} footer={<FormActions formId="trip-form" isBusy={isBusy} error={error} onClose={onClose} />}>
       <form
+        id="trip-form"
         onSubmit={(e) => {
           e.preventDefault();
           submit(async () => {
@@ -201,7 +216,6 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({ trip, canSetPlace,
           <p className="text-small text-muted-foreground">想設定座標和代表色，請先更新試算表裡的腳本，再重新載入。</p>
         )}
         {isBusy && !trip && <p className="text-small text-muted-foreground">正在試算表建立這趟旅行的分頁，需要等一下…</p>}
-        <FormActions isBusy={isBusy} error={error} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -292,8 +306,9 @@ export const SpotFormModal: React.FC<SpotFormModalProps> = ({ spot, days, defaul
   };
 
   return (
-    <Modal title={spot ? '編輯行程' : '新增行程'} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose}>
+    <Modal title={spot ? '編輯行程' : '新增行程'} maxWidth="max-w-lg desktop:max-w-3xl" isBusy={isBusy} onClose={onClose} footer={<FormActions formId="spot-form" isBusy={isBusy} error={error} onClose={onClose} />}>
       <form
+        id="spot-form"
         onSubmit={(e) => {
           e.preventDefault();
           submit(() => onSave({ ...form, ...writeNotes(form.description.trim(), links, hasLinksColumn), name: form.name.trim(), endPlace: ends ? form.endPlace : '' }));
@@ -372,7 +387,6 @@ export const SpotFormModal: React.FC<SpotFormModalProps> = ({ spot, days, defaul
           <Input type="url" pattern="https://.*" placeholder="https://" {...bind('image')} />
         </Field>
 
-        <FormActions isBusy={isBusy} error={error} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -408,8 +422,9 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({ ticket, days, 
   });
 
   return (
-    <Modal title={ticket ? '編輯交通票券' : '新增交通票券'} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose}>
+    <Modal title={ticket ? '編輯交通票券' : '新增交通票券'} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose} footer={<FormActions formId="ticket-form" isBusy={isBusy} error={error} onClose={onClose} />}>
       <form
+        id="ticket-form"
         onSubmit={(e) => {
           e.preventDefault();
           submit(() => onSave({ ...form, from: form.from.trim(), to: form.to.trim() }));
@@ -453,7 +468,6 @@ export const TicketFormModal: React.FC<TicketFormModalProps> = ({ ticket, days, 
           <Input type="text" placeholder={form.type === '飛機' ? '如：3 小時 10 分鐘' : '不填會自動計算'} {...bind('duration')} />
         </Field>
 
-        <FormActions isBusy={isBusy} error={error} onClose={onClose} />
       </form>
     </Modal>
   );
@@ -470,8 +484,9 @@ export const ThemeFormModal: React.FC<ThemeFormModalProps> = ({ day, onClose, on
   const [theme, setTheme] = useState(day.theme);
 
   return (
-    <Modal title={`編輯${day.label}的主題`} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose}>
+    <Modal title={`編輯${day.label}的主題`} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose} footer={<FormActions formId="theme-form" isBusy={isBusy} error={error} onClose={onClose} />}>
       <form
+        id="theme-form"
         onSubmit={(e) => {
           e.preventDefault();
           submit(() => onSave(theme.replace(/\s*\n\s*/g, ' ').trim())); // 標題只有一行，換行改成空格
@@ -485,7 +500,6 @@ export const ThemeFormModal: React.FC<ThemeFormModalProps> = ({ day, onClose, on
             {theme.length} / {MAX_THEME}
           </span>
         </Field>
-        <FormActions isBusy={isBusy} error={error} onClose={onClose} />
       </form>
     </Modal>
   );
