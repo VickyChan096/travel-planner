@@ -43,8 +43,10 @@ export const ChecklistFormModal: React.FC<ChecklistFormModalProps> = ({ data, st
       maxWidth="max-w-md"
       isBusy={isBusy}
       onClose={onClose}
+      footer={<FormActions formId="checklist-form" isBusy={isBusy} error={error} onClose={onClose} />}
     >
       <form
+        id="checklist-form"
         onSubmit={(e) => {
           e.preventDefault();
           const item = { kind: start.kind, title: title.trim(), category: category.trim(), dueDate, important };
@@ -98,7 +100,6 @@ export const ChecklistFormModal: React.FC<ChecklistFormModalProps> = ({ data, st
             </label>
           </>
         )}
-        <FormActions isBusy={isBusy} error={error} onClose={onClose} />
       </form>
     </Modal>
   );

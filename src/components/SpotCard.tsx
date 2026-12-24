@@ -3,6 +3,7 @@ import { Spot } from '../data/tripApi';
 import { hostOf, readNotes, URL_PATTERN } from '../data/spotLinks';
 import { placesOf, SpotPlace, timeSlot } from '../data/tripView';
 import { buildGoogleMapsUrl } from '../utils/googleMapsUrl';
+import { scrollPage } from '../utils/motion';
 import { GoogleIcon } from './GoogleIcon';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -34,7 +35,7 @@ export const SpotBadge: React.FC<{ label?: string }> = ({ label }) => (
 const FOLDED_LINES = 3;
 const FOLD_MS = 300; // 和下面的 duration-300 相同
 
-/** 太長的說明先收成三行，下一行是一條橫線，右邊接「展開內容」，展開和收起時高度會慢慢變化 */
+/** 太長的說明先收成三行，下一行是一條虛線，右邊接「展開」，展開和收起時高度會慢慢變化 */
 const Notes: React.FC<{ text: string }> = ({ text }) => {
   const textRef = useRef<HTMLParagraphElement>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -63,7 +64,8 @@ const Notes: React.FC<{ text: string }> = ({ text }) => {
     setIsOpen(!isOpen);
     // 收起很長的說明時，回到這個行程的開頭，不會掉到後面的行程
     const card = textRef.current!.closest('article')!;
-    if (isOpen && card.getBoundingClientRect().top < 0) card.scrollIntoView();
+    const top = card.getBoundingClientRect().top;
+    if (isOpen && top < 0) scrollPage(top + window.scrollY - parseFloat(getComputedStyle(card).scrollMarginTop), false);
   };
 
   return (
@@ -79,10 +81,11 @@ const Notes: React.FC<{ text: string }> = ({ text }) => {
           type="button"
           aria-expanded={isOpen}
           onClick={toggle}
-          className="relative mt-1 w-full flex items-center gap-0.5 text-muted-foreground hover:text-ink cursor-pointer before:absolute before:-inset-1.5"
+          className="group relative mt-1 w-full flex items-center gap-0.5 text-small font-medium text-ink cursor-pointer before:absolute before:-inset-1.5"
         >
-          <span className="flex-1 mr-2.5 border-t border-line" />
-          {isOpen ? '收起內容' : '展開內容'}
+          {/* 字用鐵黑才看得出能按；虛線平常淡淡的，滑過時跟字一樣深 */}
+          <span className="flex-1 mr-2.5 border-t border-dashed border-muted-foreground/50 group-hover:border-ink transition-colors" />
+          {isOpen ? '收起' : '展開'}
           <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
         </button>
       )}
@@ -179,7 +182,8 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
   return (
     <article
       id={`spot-${spot.id}`}
-      className="scroll-line flex gap-4 py-6 border-t border-line first-of-type:border-t-0 text-body scroll-mt-36 sm:scroll-mt-40 desktop:scroll-mt-[100px]"
+      data-reveal
+      className="scroll-line flex gap-4 py-6 border-t border-line first-of-type:border-t-0 text-body scroll-mt-[calc(var(--app-header-h,0px)+var(--day-pills-h,0px)+12px)] desktop:scroll-mt-[calc(var(--day-pills-h,0px)+88px)]"
     >
       <div className="flex-1 min-w-0 space-y-5">
         <div>
@@ -250,7 +254,8 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
           type="button"
           data-allow-swipe
           onClick={() => onOpenImage({ url: spot.image, title: spot.name })}
-          className="w-[120px] tablet:w-[184px] aspect-square shrink-0 self-start overflow-hidden bg-subtle cursor-zoom-in"
+          // 高度跟著左邊的文字，上下緣和卡片內容對齊，每張卡片才不會被照片撐得高低不一；太扁或太長時停在上下限
+          className="w-[120px] tablet:w-[184px] min-h-[120px] max-h-[200px] tablet:min-h-[140px] tablet:max-h-[280px] relative shrink-0 self-stretch overflow-hidden bg-subtle cursor-zoom-in"
           aria-label={`放大${spot.name}的照片`}
         >
           <img
@@ -260,7 +265,7 @@ export const SpotCard: React.FC<SpotCardProps> = ({ spot, number, onFocusOnMap, 
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setIsImageBroken(true)}
-            className="w-full h-full object-cover"
+            className="absolute inset-0 w-full h-full object-cover" // 照片本身不撐高度
           />
         </button>
       )}

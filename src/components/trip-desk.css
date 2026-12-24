@@ -124,7 +124,7 @@
      原本的位置和高度一直保留，所以大小變化時下面的內容不會動 */
   .day-header { --time: 0.45s cubic-bezier(0.3, 0, 0.1, 1); transition: transform var(--time); }
   .day-header-lead, .day-header-panel, .day-header-ticket { transition: transform var(--time); }
-  .day-header-date, .day-header-edit { transition: transform var(--time), opacity 0.25s; }
+  .day-header-date { transition: transform var(--time), opacity 0.25s; }
   .day-header-lead { transform-origin: 0 0; }
   .day-header-date { transform-origin: 0 100%; white-space: nowrap; }
   .day-header-ticket { transform-origin: 100% 0; }
@@ -147,7 +147,6 @@
   .day-header-ticket { --px: calc(93px / 50); }
   .day-header:not(.is-top) .day-header-ticket { transform: translateY(2.75px) scale(calc(50 / 93)); }
   .day-header:not(.is-top) .day-header-date { transform: translateY(calc(var(--date-y, 0) * 1px)) scale(var(--date-scale, 1.6)); } /* 整塊縮小後，日期還要看得清楚 */
-  .day-header:not(.is-top) .day-header-edit { opacity: 0; pointer-events: none; }
 
   /* 縮小的票券只留一個訊息，放大到看得清楚，票券也縮短。外層寬度固定，標題才不會因此重新換行 */
   .day-header-ticket { width: 300px; }
@@ -177,7 +176,6 @@
 
   .day-header.is-bar { --time: 0.3s ease-out; }
   /* 長大時：編輯圖示等日期縮回原位才出現，不會疊在一起 */
-  .day-header.is-top .day-header-edit { transition: opacity 0.2s 0.35s; }
   .day-header:is(.is-away, .is-hidden) { transform: translateY(-72px); visibility: hidden; }
   .day-header.is-hidden { transition: transform 0.18s ease-in, visibility 0.18s; }
   .day-header[data-fitting] :is(.day-title, .day-header-date) { transition: none; }
@@ -186,3 +184,18 @@
 @media (prefers-reduced-motion: reduce) {
   .day-header, .day-header * { transition: none !important; animation: none !important; }
 }
+
+/* ---------- 參考 wedding.s-tmro.com 的動態 ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* 捲到才淡入（utils/motion.ts 的 startReveal） */
+  [data-reveal-ready] [data-reveal] { transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), translate 0.9s cubic-bezier(0.16, 1, 0.3, 1); }
+  [data-reveal-ready] [data-reveal]:not([data-revealed]) { opacity: 0; translate: 0 28px; }
+}
+
+
+/* 很大、很淡的字，一直慢慢往左移 */
+.marquee { overflow: hidden; white-space: nowrap; pointer-events: none; user-select: none; }
+.marquee-track { display: inline-flex; animation: marquee 70s linear infinite; }
+.marquee-track > span { padding-right: 0.5em; font: 900 clamp(64px, 9vw, 140px) / 1.1 var(--font-display, inherit); color: color-mix(in srgb, var(--ink) 7%, transparent); letter-spacing: -0.02em; }
+@keyframes marquee { to { translate: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .marquee-track { animation: none; } }

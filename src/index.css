@@ -82,12 +82,13 @@ select {
 }
 
 /* MapLibre popup card padding, seamless tip & close button */
-.maplibregl-popup {
-  filter: drop-shadow(0 2px 8px rgba(15, 23, 42, 0.16));
+.maplibregl-popup-content {
+  /* 用 box-shadow 不用 filter：filter 會把整個小視窗先畫成圖，裡面的字和框線會糊 */
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16) !important;
 }
 
 .maplibregl-popup-content {
-  padding: 10px 12px !important;
+  padding: 10px !important;
   border-radius: var(--corner-box);
   border: none !important;
 }
@@ -107,6 +108,12 @@ select {
 .maplibregl-popup-anchor-bottom-right .maplibregl-popup-content {
   border-bottom-right-radius: 0;
 }
+
+/* 地圖上的小標籤（GoogleMapsRouteMap 的 createItemPopup） */
+.map-tag { min-width: 150px; font-family: inherit; text-align: left; }
+.map-tag-role { font-size: 11px; line-height: 14px; color: var(--muted-foreground); }
+.map-tag-title { font-size: 13px; font-weight: 700; line-height: 18px; color: var(--ink); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.map-tag-actions { display: flex; gap: 6px; margin-top: 8px; } /* 按鈕是共用元件的 outline 樣式 */
 
 .maplibregl-popup-close-button {
   top: 6px !important;
@@ -131,3 +138,15 @@ select {
   color: var(--ink) !important;
 }
 
+
+/* 多行輸入框像筆記本：每行下面一條淡線，跟著內容捲動。第一行上面和最後一行下面那條，用和彈窗同色的底蓋掉，三行就是兩條線 */
+.ruled-lines {
+  background-image:
+    linear-gradient(var(--popover), var(--popover)),
+    linear-gradient(var(--popover), var(--popover)),
+    linear-gradient(to top, color-mix(in srgb, var(--line) 75%, transparent) 1px, transparent 1px);
+  background-size: 100% 6px, 100% 8px, 100% 1lh;
+  background-position: top, bottom, 0 5px; /* 5px 是上方留白 */
+  background-repeat: no-repeat, no-repeat, repeat-y;
+  background-attachment: scroll, scroll, local;
+}

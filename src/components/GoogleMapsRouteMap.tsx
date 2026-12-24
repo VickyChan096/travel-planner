@@ -6,7 +6,10 @@ import { SectionHeading } from './SectionHeading';
 import { SpotBadge } from './SpotCard';
 import { placesOf, SpotPlace, timeSlot, TripDay } from '../data/tripView';
 import { buildNavigationUrl } from '../utils/googleMapsUrl';
-import { Button } from '@/components/ui/button';
+import { stickyHeight } from '../utils/stickyHeight';
+import { scrollPage } from '../utils/motion';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from 'cn';
 import { globeStyle } from '../data/globeStyle';
 import { landing } from '../data/landing';
 import {
@@ -24,7 +27,7 @@ import {
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 export interface GoogleMapsRouteMapHandle {
-  focusPoint: (id: string, lng: number, lat: number) => void;
+  focusPoint: (id: string, lng: number, lat: number, isScroll?: boolean) => void; // isScroll 為 false 時只動地圖，頁面不捲
 }
 
 interface GoogleMapsRouteMapProps {
@@ -269,6 +272,12 @@ export const RouteList: React.FC<RouteListProps> = ({
     </section>
 );
 
+// 小標籤是直接組 DOM，圖示寫成 SVG 字串：G 和卡片上的 GoogleIcon 相同，眼睛是 lucide 的 Eye
+const svgIcon = (body: string) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+const G_ICON = svgIcon('<path d="M18.4 5.6A9 9 0 1 0 21 12h-8"/>');
+const EYE_ICON = svgIcon('<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>');
+
 export const GoogleMapsRouteMap = React.forwardRef<
   GoogleMapsRouteMapHandle,
   GoogleMapsRouteMapProps
@@ -281,7 +290,8 @@ export const GoogleMapsRouteMap = React.forwardRef<
     const box = mapBoxRef.current;
     if (!box) return;
     const update = () => {
-      const top = Math.max(MAP_TOP, box.parentElement!.getBoundingClientRect().top);
+      const pills = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--day-pills-h')) || 0; // 固定在上方的天數那排
+      const top = Math.max(MAP_TOP + pills, box.parentElement!.getBoundingClientRect().top);
       box.style.setProperty('--map-height', `${Math.max(240, innerHeight - top - MAP_BOTTOM)}px`);
     };
     update();
@@ -443,9 +453,9 @@ export const GoogleMapsRouteMap = React.forwardRef<
           },
           paint: {
             'line-color': routeColor,
-            'line-width': 3.5,
-            'line-opacity': 0.9,
-            'line-dasharray': [2.5, 2],
+            'line-width': 2,
+            'line-opacity': 0.75,
+            'line-dasharray': [3, 2.5],
           },
         });
       } catch (err) {
@@ -499,49 +509,58 @@ export const GoogleMapsRouteMap = React.forwardRef<
     }
   };
 
-  // Create popup for an individual spot or ad-hoc item
+  // 點地圖上的編號跳出的小標籤：上面是名稱（起訖站多一行小灰字），下面一行是「導航」和「細節」兩個共用元件的框線按鈕
   const createItemPopup = (item: MapPointItem): maplibregl.Popup => {
     const popupContent = document.createElement('div');
-    popupContent.style.cssText =
-      'padding: 0; text-align: center; font-family: inherit; min-width: 112px; max-width: 166px;';
+    popupContent.className = 'map-tag';
+    const name = item.role ? `${item.role}：${item.displayName}` : item.displayName;
 
+    if (item.role) {
+      const roleEl = document.createElement('div');
+      roleEl.className = 'map-tag-role';
+      roleEl.textContent = item.role;
+      popupContent.appendChild(roleEl);
+    }
     const titleEl = document.createElement('div');
-    titleEl.style.cssText =
-      'font-weight: 700; font-size: 14px; color: var(--ink); line-height: 1.4; margin-bottom: 8px; padding: 0 18px; white-space: normal; word-break: break-word; overflow-wrap: anywhere;';
-    titleEl.textContent = item.role ? `${item.role}：${item.displayName}` : item.displayName;
+    titleEl.className = 'map-tag-title';
+    titleEl.textContent = item.displayName;
     popupContent.appendChild(titleEl);
 
+    const actions = document.createElement('div');
+    actions.className = 'map-tag-actions';
     const navLink = document.createElement('a');
     navLink.href = buildNavigationUrl(item);
     navLink.target = '_blank';
     navLink.rel = 'noopener noreferrer';
-    navLink.textContent = 'Google 導航';
-    navLink.style.cssText =
-      'display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--ink); padding: 4px 12px; border: 1px solid var(--ink); border-radius: var(--corner-button);';
-    popupContent.appendChild(navLink);
-
+    navLink.innerHTML = `${G_ICON}導航`;
+    navLink.title = `用 Google 地圖導航到${name}`;
+    const buttonClass = cn(buttonVariants({ variant: 'outline' }), 'flex-1 h-8 px-3'); // 小視窗裡手機也用桌機的高度
+    navLink.className = buttonClass;
     const detailBtn = document.createElement('button');
     detailBtn.type = 'button';
-    detailBtn.textContent = '查看細節';
-    detailBtn.style.cssText =
-      'display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--on-invert); background-color: var(--invert); padding: 5px 12px; border-radius: var(--corner-button); border: none; cursor: pointer; transition: background-color 0.15s; width: 100%;';
-    detailBtn.onmouseenter = () => {
-      detailBtn.style.backgroundColor = 'var(--invert-hover)';
-    };
-    detailBtn.onmouseleave = () => {
-      detailBtn.style.backgroundColor = 'var(--invert)';
-    };
+    detailBtn.innerHTML = `${EYE_ICON}細節`;
+    detailBtn.title = `看${name}的細節`;
+    detailBtn.className = buttonClass;
     detailBtn.onclick = (e) => {
       e.stopPropagation();
       handleDetailClickRef.current(item.spotId);
     };
-    popupContent.appendChild(detailBtn);
+    actions.append(navLink, detailBtn);
+    popupContent.appendChild(actions);
 
-    return new maplibregl.Popup({
-      offset: item.isBackup ? 20 : 18,
-      closeButton: true,
-      maxWidth: '192px',
+    const popup = new maplibregl.Popup({
+      offset: item.isBackup ? 16 : 14,
+      closeButton: false, // 點地圖其他地方就會關
+      maxWidth: '200px',
     }).setDOMContent(popupContent);
+    // 小視窗常落在半格像素上（置中用寬度的一半、上方版面高度有小數），1px 的框線就會糊。打開時量出偏了多少，推回整數像素
+    popup.on('open', () => {
+      const box = popupContent.parentElement!; // .maplibregl-popup-content
+      box.style.translate = '';
+      const { x, y } = box.getBoundingClientRect();
+      box.style.translate = `${Math.round(x) - x}px ${Math.round(y) - y}px`;
+    });
+    return popup;
   };
 
   // Create marker DOM element for an individual spot or ad-hoc item
@@ -550,9 +569,10 @@ export const GoogleMapsRouteMap = React.forwardRef<
     el.title = item.role ? `${item.role}：${item.displayName}` : item.displayName;
 
     const isHollow = item.isBackup || item.role === '終點';
-    const size = isHollow ? 32 : 28;
-    const border = `2px solid ${isHollow ? INK : PAPER}`;
-    const fontSize = '14px';
+    // 編號小一點、陰影淡一點，地圖才不會被黑點壓住
+    const size = isHollow ? 24 : 22;
+    const border = `1.5px solid ${isHollow ? INK : PAPER}`;
+    const fontSize = '12px';
     const fontWeight = item.isBackup ? '500' : 'bold';
 
     el.innerHTML = `
@@ -569,7 +589,7 @@ export const GoogleMapsRouteMap = React.forwardRef<
         justify-content: center;
         font-weight: ${fontWeight};
         font-size: ${fontSize};
-        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        box-shadow: 0 1px 2px rgba(0,0,0,0.18);
         cursor: pointer;
       ">
         ${item.label}
@@ -588,17 +608,17 @@ export const GoogleMapsRouteMap = React.forwardRef<
       <div style="
         background: ${INK};
         color: ${PAPER};
-        width: 36px;
-        height: 36px;
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
-        border: 2.5px solid #ffffff;
+        border: 1.5px solid #ffffff;
         display: flex;
         align-items: center;
         justify-content: center;
         font-weight: 800;
-        font-size: 14px;
+        font-size: 12px;
         letter-spacing: -0.02em;
-        box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+        box-shadow: 0 1px 2px rgba(0,0,0,0.18);
         cursor: pointer;
       ">+${group.length}</div>
     `;
@@ -793,17 +813,15 @@ export const GoogleMapsRouteMap = React.forwardRef<
 
   // Expose focusPoint method so detail cards can scroll to map, zoom in, expand overlap, & open popup
   useImperativeHandle(ref, () => ({
-    focusPoint: (id: string, lng: number, lat: number) => {
+    focusPoint: (id: string, lng: number, lat: number, isScroll = true) => {
       // 1. Scroll smoothly to map section
       const mapEl = document.getElementById('itinerary-map-section');
       const mapBox = mapEl?.getBoundingClientRect();
       // 桌機地圖固定在畫面上，不用捲
       const isInView = matchMedia('(min-width: 1100px)').matches || (mapBox && mapBox.top >= 0 && mapBox.bottom <= innerHeight);
-      if (mapEl && !isInView) {
-        const header = document.querySelector('header');
-        const headerHeight = header ? header.getBoundingClientRect().height : 135;
-        const targetTop = mapEl.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
-        window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+      if (isScroll && mapEl && !isInView) {
+        const targetTop = mapEl.getBoundingClientRect().top + window.scrollY - stickyHeight() - 12;
+        scrollPage(targetTop);
       }
 
       const map = mapInstanceRef.current;

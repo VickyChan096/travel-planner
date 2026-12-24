@@ -98,8 +98,9 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
   const homeValue = Number(amount) * (isForeign ? Number(rate) : 1);
 
   return (
-    <Modal title={expense ? '編輯支出' : '新增支出'} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose}>
+    <Modal title={expense ? '編輯支出' : '新增支出'} maxWidth="max-w-lg" isBusy={isBusy} onClose={onClose} footer={<FormActions formId="expense-form" isBusy={isBusy} error={error} onClose={onClose} />}>
       <form
+        id="expense-form"
         onSubmit={(e) => {
           e.preventDefault();
           submit(() =>
@@ -214,7 +215,6 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({ data, expens
           <Input type="text" value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
 
-        <FormActions isBusy={isBusy} error={error} onClose={onClose} />
       </form>
     </Modal>
   );
